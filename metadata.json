@@ -1,0 +1,6 @@
+{
+  "name": "ARENA LIVE PRO",
+  "description": "Plataforma en tiempo real de torneos interactivos para TikTok LIVE con pantalla 9:16, motor de fidelización y centro de comando privado.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

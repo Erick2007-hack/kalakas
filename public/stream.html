@@ -1,0 +1,2128 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARENA LIVE PRO — Transmisión 9:16</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #050810;
+        --glass: rgba(9, 15, 29, 0.78);
+        --line: rgba(148, 163, 184, 0.18);
+        --gold: #f5b700;
+        --gold-soft: rgba(245, 183, 0, 0.18);
+        --red: #ef4444;
+        --blue: #3b82f6;
+        --cyan: #22d3ee;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        background: #020409;
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+      }
+
+      /* Marco exacto 9:16 (1080x1920 escalado GPU) */
+      .stage-shell {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        transform-origin: center center;
+        background: var(--bg);
+        overflow: hidden;
+        box-shadow: 0 0 80px rgba(0, 0, 0, 0.9);
+      }
+
+      #arenaCanvas {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        display: block;
+      }
+
+      /* HUD superior */
+      .hud-top {
+        position: absolute;
+        top: 32px;
+        left: 32px;
+        right: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .top-row {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .brand-panel {
+        flex: 1;
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .game-kicker {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 20px;
+        color: var(--cyan);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .game-title {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 48px;
+        font-weight: 800;
+        line-height: 0.98;
+        letter-spacing: 0.02em;
+        color: #fff;
+        text-transform: uppercase;
+      }
+
+      .timer-panel {
+        width: 248px;
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .timer-panel.frenzy {
+        border-color: rgba(239, 68, 68, 0.85);
+        box-shadow: 0 0 36px rgba(239, 68, 68, 0.35);
+        animation: pulseBorder 0.75s infinite alternate;
+      }
+
+      @keyframes pulseBorder {
+        from { transform: scale(1); }
+        to { transform: scale(1.03); }
+      }
+
+      .timer-label {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 18px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .timer-panel.frenzy .timer-label {
+        color: #fca5a5;
+      }
+
+      .timer-value {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 62px;
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+      }
+
+      .timer-panel.frenzy .timer-value {
+        color: #ff6b6b;
+      }
+
+      /* Barra única de Recompensa de Ronda (BLINDAJE DE PRIVACIDAD) */
+      .prize-bar {
+        background: linear-gradient(90deg, rgba(245, 183, 0, 0.14), rgba(15, 23, 42, 0.88), rgba(245, 183, 0, 0.14));
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(245, 183, 0, 0.45);
+        border-radius: 14px;
+        padding: 14px 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .prize-left {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+      }
+
+      .prize-tag {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 30px;
+        font-weight: 700;
+        color: #fde68a;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .prize-amount {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 40px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--gold);
+        text-shadow: 0 2px 18px rgba(245, 183, 0, 0.35);
+      }
+
+      .frenzy-banner {
+        display: none;
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #fff;
+        background: linear-gradient(90deg, #dc2626, #ea580c);
+        padding: 6px 18px;
+        border-radius: 8px;
+        animation: pulseBorder 0.55s infinite alternate;
+      }
+
+      .frenzy-banner.active {
+        display: inline-flex;
+      }
+
+      .pause-chip {
+        display: none;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 20px;
+        color: #fde68a;
+        background: rgba(217, 119, 6, 0.25);
+        border: 1px solid rgba(251, 191, 36, 0.5);
+        padding: 4px 14px;
+        border-radius: 8px;
+      }
+
+      .pause-chip.active { display: inline-flex; }
+
+      .turbo-chip {
+        display: none;
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        color: #050810;
+        background: linear-gradient(90deg, #22d3ee, #38bdf8);
+        padding: 5px 16px;
+        border-radius: 8px;
+      }
+
+      .turbo-chip.active { display: inline-flex; }
+
+      .custom-ticker {
+        display: none;
+        background: rgba(8, 13, 25, 0.85);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(34, 211, 238, 0.35);
+        border-radius: 10px;
+        padding: 8px 20px;
+        font-size: 22px;
+        font-weight: 600;
+        color: #e0f2fe;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .custom-ticker.active { display: block; }
+
+      .auto-next-line {
+        margin-top: 22px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 24px;
+        color: #94a3b8;
+        min-height: 30px;
+      }
+
+      /* Panel lateral semitransparente: Top 5 Más Activos del Directo */
+      .loyalty-panel {
+        position: absolute;
+        top: 266px;
+        right: 28px;
+        width: 318px;
+        background: rgba(8, 13, 25, 0.72);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px 18px;
+        pointer-events: none;
+        z-index: 9;
+      }
+
+      .loyalty-title {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #fde68a;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      }
+
+      .loyalty-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .loyalty-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .loyalty-rank {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'IBM Plex Mono', monospace;
+        font-weight: 700;
+        font-size: 18px;
+        background: rgba(51, 65, 85, 0.7);
+        color: #e2e8f0;
+        flex-shrink: 0;
+      }
+
+      .loyalty-rank.r1 { background: #eab308; color: #0b0f19; }
+      .loyalty-rank.r2 { background: #cbd5e1; color: #0b0f19; }
+      .loyalty-rank.r3 { background: #b45309; color: #fff; }
+
+      .loyalty-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        overflow: hidden;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 16px;
+        color: #fff;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+      }
+
+      .loyalty-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .loyalty-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .loyalty-name {
+        font-size: 19px;
+        font-weight: 700;
+        color: #f8fafc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .loyalty-pts {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 16px;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .loyalty-empty {
+        font-size: 17px;
+        color: var(--muted);
+        padding: 8px 0;
+      }
+
+      /* Banner dinámico de eventos importantes */
+      .ticker-toast {
+        position: absolute;
+        top: 266px;
+        left: 28px;
+        max-width: 680px;
+        background: rgba(11, 18, 34, 0.88);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(245, 183, 0, 0.55);
+        border-radius: 14px;
+        padding: 14px 22px;
+        opacity: 0;
+        transform: translateY(-18px);
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+        pointer-events: none;
+        z-index: 12;
+      }
+
+      .ticker-toast.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .ticker-kicker {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 16px;
+        color: var(--gold);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .ticker-text {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 36px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.06;
+      }
+
+      /* Barra inferior de reglas anti-ban */
+      .hud-bottom {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .rules-strip {
+        background: rgba(8, 13, 25, 0.82);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .rule-item {
+        flex: 1;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 600;
+        color: #e2e8f0;
+        border-right: 1px solid rgba(148, 163, 184, 0.16);
+        padding-right: 14px;
+      }
+
+      .rule-item:last-child {
+        border-right: none;
+        padding-right: 0;
+      }
+
+      .rule-item strong {
+        display: block;
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 25px;
+        font-weight: 800;
+        color: var(--gold);
+        letter-spacing: 0.03em;
+      }
+
+      .compliance-line {
+        text-align: center;
+        font-size: 16px;
+        color: rgba(148, 163, 184, 0.8);
+        letter-spacing: 0.04em;
+      }
+
+      /* Controles discretos de audio (clickable) */
+      .audio-controls {
+        position: absolute;
+        bottom: 148px;
+        right: 32px;
+        display: flex;
+        gap: 10px;
+        z-index: 25;
+      }
+
+      .ctrl-btn {
+        background: rgba(9, 15, 29, 0.82);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 17px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease;
+      }
+
+      .ctrl-btn:hover {
+        background: rgba(30, 41, 59, 0.92);
+        border-color: var(--gold);
+      }
+
+      .ctrl-btn.active {
+        border-color: var(--cyan);
+        color: var(--cyan);
+      }
+
+      /* Overlay épico de Ganador de Ronda */
+      .winner-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(245, 183, 0, 0.24), rgba(5, 8, 16, 0.92) 72%);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 64px;
+        z-index: 30;
+      }
+
+      .winner-overlay.visible {
+        display: flex;
+        animation: fadeZoom 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes fadeZoom {
+        from { opacity: 0; transform: scale(0.92); }
+        to { opacity: 1; transform: scale(1); }
+      }
+
+      .winner-kicker {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 28px;
+        color: #fde68a;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+      }
+
+      .winner-avatar-wrap {
+        width: 240px;
+        height: 240px;
+        border-radius: 999px;
+        border: 8px solid var(--gold);
+        box-shadow: 0 0 70px rgba(245, 183, 0, 0.55);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 96px;
+        font-weight: 800;
+        color: #fff;
+        margin-bottom: 28px;
+      }
+
+      .winner-avatar-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .winner-name {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 86px;
+        font-weight: 800;
+        color: #fff;
+        line-height: 0.95;
+        text-transform: uppercase;
+      }
+
+      .winner-handle {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 34px;
+        color: var(--cyan);
+        margin-top: 10px;
+      }
+
+      .winner-reason {
+        font-size: 30px;
+        color: #cbd5e1;
+        margin-top: 18px;
+        max-width: 780px;
+      }
+
+      .winner-reward-box {
+        margin-top: 38px;
+        padding: 24px 48px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 2px solid var(--gold);
+        border-radius: 20px;
+      }
+
+      .winner-reward-label {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 22px;
+        color: #fde68a;
+        letter-spacing: 0.08em;
+      }
+
+      .winner-reward-value {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 68px;
+        font-weight: 700;
+        color: var(--gold);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Podio Top 3 de Fidelización (20 segundos) */
+      .podium-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 35%, rgba(34, 211, 238, 0.18), rgba(5, 8, 16, 0.95) 75%);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 56px;
+        z-index: 32;
+      }
+
+      .podium-overlay.visible {
+        display: flex;
+        animation: fadeZoom 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .podium-title {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 74px;
+        font-weight: 800;
+        color: #fde68a;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 10px;
+      }
+
+      .podium-sub {
+        font-size: 28px;
+        color: #cbd5e1;
+        margin-bottom: 60px;
+        text-align: center;
+      }
+
+      .podium-stage {
+        width: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 28px;
+      }
+
+      .podium-col {
+        flex: 1;
+        max-width: 300px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .podium-avatar {
+        width: 132px;
+        height: 132px;
+        border-radius: 999px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 52px;
+        font-weight: 800;
+        color: #fff;
+        margin-bottom: 16px;
+        border: 5px solid #94a3b8;
+      }
+
+      .podium-col.first .podium-avatar {
+        width: 170px;
+        height: 170px;
+        border-color: var(--gold);
+        box-shadow: 0 0 48px rgba(245, 183, 0, 0.5);
+      }
+
+      .podium-col.second .podium-avatar { border-color: #cbd5e1; }
+      .podium-col.third .podium-avatar { border-color: #b45309; }
+
+      .podium-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+      .podium-nick {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 36px;
+        font-weight: 700;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 280px;
+      }
+
+      .podium-pts {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 24px;
+        color: var(--cyan);
+        margin-bottom: 16px;
+      }
+
+      .podium-block {
+        width: 100%;
+        border-radius: 16px 16px 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 72px;
+        font-weight: 800;
+      }
+
+      .podium-col.first .podium-block { height: 290px; background: linear-gradient(180deg, #eab308, #854d0e); color: #050810; }
+      .podium-col.second .podium-block { height: 210px; background: linear-gradient(180deg, #cbd5e1, #475569); color: #050810; }
+      .podium-col.third .podium-block { height: 150px; background: linear-gradient(180deg, #d97706, #78350f); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div class="stage-shell" id="stageShell">
+      <canvas id="arenaCanvas" width="1080" height="1920"></canvas>
+
+      <!-- HUD Superior -->
+      <div class="hud-top">
+        <div class="top-row">
+          <div class="brand-panel">
+            <div class="game-kicker" id="gameKicker">ARENA LIVE PRO · RONDA #1</div>
+            <div class="game-title" id="gameTitle">LA TORRE DEL REY</div>
+          </div>
+          <div class="timer-panel" id="timerPanel">
+            <div class="timer-label" id="timerLabel">TIEMPO RESTANTE</div>
+            <div class="timer-value" id="timerValue">03:00</div>
+          </div>
+        </div>
+
+        <div class="prize-bar">
+          <div class="prize-left">
+            <span class="prize-tag">RECOMPENSA DE RONDA:</span>
+            <span class="prize-amount" id="prizeAmount">$0 COP</span>
+          </div>
+          <span class="turbo-chip" id="turboChip">BONO ×2</span>
+          <span class="frenzy-banner" id="frenzyBanner">HORA LOCA ×2</span>
+          <span class="pause-chip" id="pauseChip">PAUSA</span>
+        </div>
+        <div class="custom-ticker" id="customTicker"></div>
+      </div>
+
+      <!-- Notificación flotante de combate -->
+      <div class="ticker-toast" id="tickerToast">
+        <div class="ticker-kicker" id="tickerKicker">DESAFÍO EN VIVO</div>
+        <div class="ticker-text" id="tickerText">Esperando jugadores...</div>
+      </div>
+
+      <!-- Panel lateral Top 5 Más Activos -->
+      <aside class="loyalty-panel">
+        <div class="loyalty-title">TOP 5 MÁS ACTIVOS</div>
+        <div class="loyalty-list" id="loyaltyList">
+          <div class="loyalty-empty">Escribe en el chat o envía likes para sumar puntos.</div>
+        </div>
+      </aside>
+
+      <!-- Botones discretos de audio y voz -->
+      <div class="audio-controls">
+        <button class="ctrl-btn active" id="sfxBtn" type="button">SFX: ON</button>
+        <button class="ctrl-btn active" id="ttsBtn" type="button">VOZ: ON</button>
+      </div>
+
+      <!-- HUD Inferior con reglas anti-ban -->
+      <div class="hud-bottom">
+        <div class="rules-strip" id="rulesStrip">
+          <div class="rule-item"><strong>CHAT "YO"</strong>Entra al Piso 1</div>
+          <div class="rule-item"><strong>25 LIKES</strong>Sube +1 piso</div>
+          <div class="rule-item"><strong>10+ MON.</strong>Escudo 20s</div>
+          <div class="rule-item"><strong>100+ MON.</strong>Misil al Rey</div>
+        </div>
+        <div class="compliance-line">
+          Torneo de Habilidad en Vivo · Desafío de Puntos y MVP de la Ronda · Sin participación obligatoria
+        </div>
+      </div>
+
+      <!-- Overlay Ganador de Ronda -->
+      <div class="winner-overlay" id="winnerOverlay">
+        <div class="winner-kicker" id="winnerKicker">MVP DE LA RONDA</div>
+        <div class="winner-avatar-wrap" id="winnerAvatar">?</div>
+        <div class="winner-name" id="winnerName">Jugador</div>
+        <div class="winner-handle" id="winnerHandle">@usuario</div>
+        <div class="winner-reason" id="winnerReason">Dominio total de la arena</div>
+        <div class="winner-reward-box">
+          <div class="winner-reward-label">RECOMPENSA DE RONDA</div>
+          <div class="winner-reward-value" id="winnerReward">$0 COP</div>
+        </div>
+        <div class="auto-next-line" id="autoNextLine"></div>
+      </div>
+
+      <!-- Podio Top 3 de Fidelización -->
+      <div class="podium-overlay" id="podiumOverlay">
+        <div class="podium-title">PODIO DE ACTIVIDAD</div>
+        <div class="podium-sub">Los 3 jugadores más constantes de la transmisión de hoy</div>
+        <div class="podium-stage" id="podiumStage"></div>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      (() => {
+        'use strict';
+
+        // ====================================================================
+        // Escalado automático 1080x1920 a cualquier ventana o TikTok Studio
+        // ====================================================================
+        const stageShell = document.getElementById('stageShell');
+        function fitStage() {
+          const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+          stageShell.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', fitStage);
+        fitStage();
+
+        // ====================================================================
+        // Sintetizador Web Audio Procedural (cero .mp3 externos)
+        // ====================================================================
+        let audioCtx = null;
+        let sfxEnabled = true;
+        let ttsEnabled = true;
+
+        function ensureAudio() {
+          if (!sfxEnabled) return null;
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        }
+
+        window.addEventListener('pointerdown', () => ensureAudio(), { passive: true });
+
+        function playTone(freq, endFreq, dur, type = 'sine', vol = 0.14, delay = 0) {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.03);
+        }
+
+        function playNoiseBurst(dur = 0.4, vol = 0.22) {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const len = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(620, ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(90, ctx.currentTime + dur);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(vol, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start();
+        }
+
+        const SFX = {
+          join() { playTone(460, 720, 0.12, 'triangle', 0.09); },
+          like() { playTone(840, 1080, 0.06, 'sine', 0.04); },
+          rose() {
+            playTone(587, 587, 0.12, 'triangle', 0.1);
+            playTone(880, 1046, 0.2, 'sine', 0.12, 0.08);
+          },
+          shield() {
+            playTone(300, 920, 0.32, 'sine', 0.14);
+            playTone(440, 1320, 0.34, 'triangle', 0.08, 0.05);
+          },
+          missile() {
+            playTone(540, 140, 0.45, 'sawtooth', 0.14);
+            playNoiseBurst(0.65, 0.28);
+            playTone(95, 38, 0.6, 'sine', 0.22, 0.08);
+          },
+          drill() {
+            playTone(220, 110, 0.5, 'sawtooth', 0.16);
+            playTone(440, 880, 0.28, 'square', 0.09, 0.1);
+            playNoiseBurst(0.45, 0.2);
+          },
+          frenzy() {
+            playTone(330, 660, 0.22, 'sawtooth', 0.12);
+            playTone(440, 880, 0.26, 'sawtooth', 0.12, 0.24);
+          },
+          win() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+              playTone(n, n * 1.01, 0.34, 'triangle', 0.15, idx * 0.11);
+            });
+          },
+        };
+
+        // ====================================================================
+        // Narrador Inteligente en Español con Cola (Web Speech API)
+        // ====================================================================
+        const ttsQueue = [];
+        let ttsSpeaking = false;
+
+        function queueSpeak(text, priority = false) {
+          if (!ttsEnabled || !('speechSynthesis' in window)) return;
+          // Anti-ban: nunca usar palabras prohibidas
+          const safe = String(text || '').slice(0, 140);
+          if (!safe) return;
+          if (priority) {
+            ttsQueue.unshift(safe);
+          } else if (ttsQueue.length < 4) {
+            ttsQueue.push(safe);
+          }
+          drainTts();
+        }
+
+        function drainTts() {
+          if (ttsSpeaking || ttsQueue.length === 0 || !ttsEnabled) return;
+          const next = ttsQueue.shift();
+          try {
+            const utter = new SpeechSynthesisUtterance(next);
+            utter.lang = 'es-CO';
+            utter.rate = 1.08;
+            utter.pitch = 1.02;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const esVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
+            if (esVoice) utter.voice = esVoice;
+            ttsSpeaking = true;
+            utter.onend = () => { ttsSpeaking = false; setTimeout(drainTts, 180); };
+            utter.onerror = () => { ttsSpeaking = false; setTimeout(drainTts, 180); };
+            window.speechSynthesis.speak(utter);
+          } catch {
+            ttsSpeaking = false;
+          }
+        }
+
+        const sfxBtn = document.getElementById('sfxBtn');
+        const ttsBtn = document.getElementById('ttsBtn');
+        sfxBtn.addEventListener('click', () => {
+          sfxEnabled = !sfxEnabled;
+          sfxBtn.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+          sfxBtn.classList.toggle('active', sfxEnabled);
+          if (sfxEnabled) ensureAudio();
+        });
+        ttsBtn.addEventListener('click', () => {
+          ttsEnabled = !ttsEnabled;
+          ttsBtn.textContent = ttsEnabled ? 'VOZ: ON' : 'VOZ: OFF';
+          ttsBtn.classList.toggle('active', ttsEnabled);
+          if (!ttsEnabled && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            ttsQueue.length = 0;
+            ttsSpeaking = false;
+          }
+        });
+
+        // ====================================================================
+        // Utilidades y Caché de Avatares
+        // ====================================================================
+        const avatarCache = new Map();
+
+        function getAvatarImage(url) {
+          if (!url) return null;
+          let rec = avatarCache.get(url);
+          if (!rec) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.referrerPolicy = 'no-referrer';
+            rec = { img, loaded: false, failed: false };
+            img.onload = () => { rec.loaded = true; };
+            img.onerror = () => { rec.failed = true; };
+            img.src = url;
+            avatarCache.set(url, rec);
+          }
+          return rec.loaded && !rec.failed ? rec.img : null;
+        }
+
+        function formatCop(amount) {
+          return `$${Math.round(amount || 0).toLocaleString('es-CO')} COP`;
+        }
+
+        function formatClock(seconds) {
+          const s = Math.max(0, Math.floor(seconds || 0));
+          const m = Math.floor(s / 60);
+          const rem = s % 60;
+          return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+        }
+
+        function initialsOf(name) {
+          const clean = String(name || 'J').trim();
+          const parts = clean.split(/\s+/);
+          if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+          return clean.slice(0, 2).toUpperCase();
+        }
+
+        function escapeTextNode(el, text) {
+          el.textContent = String(text ?? '');
+        }
+
+        function drawCircularAvatar(ctx, x, y, r, player, ringColor = '#94a3b8', ringWidth = 3) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = player.color || '#334155';
+          ctx.fill();
+          ctx.clip();
+
+          const img = getAvatarImage(player.avatarUrl);
+          if (img) {
+            ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+          } else {
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.font = `800 ${Math.round(r * 0.72)}px "Barlow Condensed", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(initialsOf(player.nickname), x, y + 1);
+          }
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = ringWidth;
+          ctx.stroke();
+        }
+
+        // ====================================================================
+        // Toast de Combate
+        // ====================================================================
+        const tickerToast = document.getElementById('tickerToast');
+        const tickerKicker = document.getElementById('tickerKicker');
+        const tickerText = document.getElementById('tickerText');
+        let toastTimer = null;
+
+        function showToast(kicker, text, ms = 3600) {
+          escapeTextNode(tickerKicker, kicker);
+          escapeTextNode(tickerText, text);
+          tickerToast.classList.add('visible');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => tickerToast.classList.remove('visible'), ms);
+        }
+
+        // ====================================================================
+        // Motor de Partículas, Proyectiles y Sacudida de Pantalla
+        // ====================================================================
+        const canvas = document.getElementById('arenaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let appState = null;
+        let shakePower = 0;
+        let timeSec = 0;
+        const particles = [];
+        const floatingTexts = [];
+        const projectiles = []; // misiles y rayos láser
+        const smoothTowerPos = new Map(); // interpolación suave por uniqueId
+        let smoothTugPos = 0;
+
+        function addShake(amount) {
+          shakePower = Math.min(34, shakePower + amount);
+        }
+
+        function spawnBurst(x, y, color, count = 28, speed = 7) {
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = (0.35 + Math.random() * 0.9) * speed;
+            particles.push({
+              x, y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 1.5,
+              life: 1,
+              decay: 0.016 + Math.random() * 0.02,
+              size: 3 + Math.random() * 6,
+              color,
+              gravity: 0.14,
+            });
+          }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#f5b700', size = 34) {
+          floatingTexts.push({
+            x, y,
+            vy: -2.1,
+            text,
+            color,
+            size,
+            life: 1,
+          });
+        }
+
+        function spawnConfetti(count = 75) {
+          const colors = ['#f5b700', '#ef4444', '#22d3ee', '#f8fafc', '#10b981'];
+          for (let i = 0; i < count; i++) {
+            particles.push({
+              x: Math.random() * 1080,
+              y: -20 - Math.random() * 320,
+              vx: (Math.random() - 0.5) * 4.5,
+              vy: 3.5 + Math.random() * 5,
+              life: 1,
+              decay: 0.004 + Math.random() * 0.004,
+              size: 8 + Math.random() * 8,
+              color: colors[i % colors.length],
+              gravity: 0.04,
+            });
+          }
+        }
+
+        function floorToY(floor) {
+          // 10 pisos entre Y=1620 (Piso 1) y Y=490 (Piso 10 Trono)
+          const clamped = Math.max(1, Math.min(10, floor));
+          return 1620 - (clamped - 1) * 124;
+        }
+
+        // ====================================================================
+        // Renderizado del Fondo Atmosférico Esports
+        // ====================================================================
+        function drawBackdrop() {
+          const g = ctx.createLinearGradient(0, 0, 0, 1920);
+          g.addColorStop(0, '#070d1c');
+          g.addColorStop(0.5, '#091122');
+          g.addColorStop(1, '#04070e');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 1080, 1920);
+
+          // Rejilla sutil tecnológica
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x <= 1080; x += 90) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, 1920);
+            ctx.stroke();
+          }
+          for (let y = 0; y <= 1920; y += 90) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(1080, y);
+            ctx.stroke();
+          }
+
+          // Glow ambiental Hora Loca
+          if (appState && appState.isFrenzy) {
+            const pulse = 0.08 + Math.sin(timeSec * 8) * 0.04;
+            const fg = ctx.createRadialGradient(540, 960, 220, 540, 960, 980);
+            fg.addColorStop(0, 'rgba(239,68,68,0)');
+            fg.addColorStop(1, `rgba(239,68,68,${pulse + 0.12})`);
+            ctx.fillStyle = fg;
+            ctx.fillRect(0, 0, 1080, 1920);
+          }
+        }
+
+        // ====================================================================
+        // JUEGO 1: LA TORRE DEL REY (10 pisos iluminados + Trono Dorado)
+        // ====================================================================
+        function drawTowerGame() {
+          const tower = appState.tower;
+          const left = 56;
+          const width = 650; // Deja libre el lateral derecho para Top 5 Más Activos
+          const centerX = left + width / 2;
+
+          // Estructura vertical de la Torre
+          ctx.fillStyle = 'rgba(12, 20, 38, 0.85)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(left, 370, width, 1340, 24);
+          ctx.fill();
+          ctx.stroke();
+
+          // Pisos 1 al 10
+          for (let f = 1; f <= 10; f++) {
+            const fy = floorToY(f);
+            const isTop = f === 10;
+            const floorTop = fy - 62;
+
+            const fg = ctx.createLinearGradient(left, floorTop, left + width, floorTop);
+            if (isTop) {
+              fg.addColorStop(0, 'rgba(245, 183, 0, 0.24)');
+              fg.addColorStop(0.5, 'rgba(245, 183, 0, 0.08)');
+              fg.addColorStop(1, 'rgba(245, 183, 0, 0.24)');
+            } else if (f >= 6) {
+              fg.addColorStop(0, 'rgba(34, 211, 238, 0.09)');
+              fg.addColorStop(1, 'rgba(15, 23, 42, 0.08)');
+            } else {
+              fg.addColorStop(0, 'rgba(59, 130, 246, 0.07)');
+              fg.addColorStop(1, 'rgba(15, 23, 42, 0.05)');
+            }
+            ctx.fillStyle = fg;
+            ctx.fillRect(left + 4, floorTop, width - 8, 118);
+
+            // Línea de plataforma
+            ctx.strokeStyle = isTop ? 'rgba(245, 183, 0, 0.65)' : 'rgba(148, 163, 184, 0.2)';
+            ctx.lineWidth = isTop ? 3 : 2;
+            ctx.beginPath();
+            ctx.moveTo(left + 16, fy + 50);
+            ctx.lineTo(left + width - 16, fy + 50);
+            ctx.stroke();
+
+            // Número de piso
+            ctx.fillStyle = isTop ? '#fde68a' : 'rgba(148, 163, 184, 0.62)';
+            ctx.font = '800 28px "Barlow Condensed", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(isTop ? 'P10 · TRONO' : `P${f}`, left + 22, fy);
+          }
+
+          // Aura de fuego y Corona del Trono en Piso 10
+          const throneY = floorToY(10);
+          const glow = ctx.createRadialGradient(centerX, throneY - 10, 12, centerX, throneY - 10, 150);
+          glow.addColorStop(0, 'rgba(245, 183, 0, 0.42)');
+          glow.addColorStop(1, 'rgba(245, 183, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(centerX, throneY - 10, 150 + Math.sin(timeSec * 5) * 10, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Trono geométrico dorado
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 183, 0, 0.16)';
+          ctx.strokeStyle = '#f5b700';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(centerX - 64, throneY + 46);
+          ctx.lineTo(centerX - 52, throneY - 56);
+          ctx.lineTo(centerX, throneY - 82);
+          ctx.lineTo(centerX + 52, throneY - 56);
+          ctx.lineTo(centerX + 64, throneY + 46);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Corona animada sobre el Trono
+          const crownY = throneY - 96 + Math.sin(timeSec * 4) * 5;
+          ctx.fillStyle = '#f5b700';
+          ctx.beginPath();
+          ctx.moveTo(centerX - 28, crownY + 14);
+          ctx.lineTo(centerX - 32, crownY - 12);
+          ctx.lineTo(centerX - 12, crownY);
+          ctx.lineTo(centerX, crownY - 20);
+          ctx.lineTo(centerX + 12, crownY);
+          ctx.lineTo(centerX + 32, crownY - 12);
+          ctx.lineTo(centerX + 28, crownY + 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Agrupar jugadores por piso para evitar solapamientos
+          const byFloor = new Map();
+          tower.players.forEach((p) => {
+            if (!byFloor.has(p.floor)) byFloor.set(p.floor, []);
+            byFloor.get(p.floor).push(p);
+          });
+
+          const activeIds = new Set();
+          byFloor.forEach((list, floor) => {
+            list.forEach((p, idx) => {
+              activeIds.add(p.uniqueId);
+              let targetX = centerX;
+              let targetY = floorToY(floor) + 6;
+              let radius = p.isKing ? 44 : 26;
+
+              if (!p.isKing) {
+                const count = list.length;
+                const availW = width - 160;
+                const step = count > 1 ? Math.min(62, availW / (count - 1)) : 0;
+                const startX = left + 125 + (availW - step * (count - 1)) / 2;
+                targetX = startX + idx * step;
+                if (count > 9) {
+                  radius = 20;
+                  targetY += (idx % 2 === 0 ? -12 : 14);
+                }
+              }
+
+              let pos = smoothTowerPos.get(p.uniqueId);
+              if (!pos) {
+                pos = { x: targetX, y: targetY + 110 };
+                smoothTowerPos.set(p.uniqueId, pos);
+              }
+              pos.x += (targetX - pos.x) * 0.14;
+              pos.y += (targetY - pos.y) * 0.14;
+
+              // Escudo de energía cian
+              if (p.shieldActive) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, radius + 12 + Math.sin(timeSec * 8) * 3, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.9)';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+                ctx.fill();
+                ctx.restore();
+              }
+
+              drawCircularAvatar(ctx, pos.x, pos.y, radius, p, p.isKing ? '#f5b700' : '#e2e8f0', p.isKing ? 5 : 2.5);
+
+              if (p.isKing) {
+                ctx.fillStyle = '#fde68a';
+                ctx.font = '800 24px "Barlow Condensed", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${p.nickname} · ${p.score} pts`, pos.x, pos.y + radius + 24);
+              } else if (list.length <= 6) {
+                ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+                ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.nickname.slice(0, 10), pos.x, pos.y + radius + 14);
+              }
+            });
+          });
+
+          // Limpiar avatares que salieron
+          for (const key of smoothTowerPos.keys()) {
+            if (!activeIds.has(key)) smoothTowerPos.delete(key);
+          }
+
+          // Top 3 dominio de torre (compacto en la parte derecha inferior)
+          const boxX = 734;
+          const boxY = 670;
+          ctx.fillStyle = 'rgba(8, 13, 25, 0.72)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, 318, 220, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 22px "Barlow Condensed", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('DOMINIO DEL TRONO', boxX + 20, boxY + 34);
+
+          if (!tower.topScores || tower.topScores.length === 0) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Trono libre', boxX + 20, boxY + 86);
+          } else {
+            tower.topScores.forEach((s, idx) => {
+              const ry = boxY + 80 + idx * 46;
+              ctx.fillStyle = idx === 0 ? '#f5b700' : '#e2e8f0';
+              ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(`#${idx + 1} ${s.nickname.slice(0, 12)}`, boxX + 20, ry);
+              ctx.textAlign = 'right';
+              ctx.font = '700 20px "IBM Plex Mono", monospace';
+              ctx.fillText(`${s.score}`, boxX + 298, ry);
+            });
+          }
+
+          if (!tower.king) {
+            ctx.fillStyle = 'rgba(253, 230, 138, 0.8)';
+            ctx.font = '700 24px "Barlow Condensed", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('TRONO VACANTE — ¡TÓMALO!', centerX, throneY + 12);
+          }
+        }
+
+        // ====================================================================
+        // JUEGO 2: GUERRA DE IMPERIOS (Tira y Afloja en Vivo)
+        // ====================================================================
+        function drawTugGame() {
+          const tug = appState.tug;
+          smoothTugPos += (tug.position - smoothTugPos) * 0.1;
+
+          const arenaLeft = 60;
+          const arenaRight = 1020;
+          const arenaWidth = arenaRight - arenaLeft;
+          const centerY = 1020;
+          const coreX = arenaLeft + arenaWidth * ((smoothTugPos + 100) / 200);
+
+          // Mitades roja y azul
+          const redGrad = ctx.createLinearGradient(0, 560, 0, 1540);
+          redGrad.addColorStop(0, 'rgba(239, 68, 68, 0.08)');
+          redGrad.addColorStop(0.5, 'rgba(239, 68, 68, 0.24)');
+          redGrad.addColorStop(1, 'rgba(239, 68, 68, 0.08)');
+          ctx.fillStyle = redGrad;
+          ctx.fillRect(arenaLeft, 580, Math.max(0, coreX - arenaLeft), 880);
+
+          const blueGrad = ctx.createLinearGradient(0, 560, 0, 1540);
+          blueGrad.addColorStop(0, 'rgba(59, 130, 246, 0.08)');
+          blueGrad.addColorStop(0.5, 'rgba(59, 130, 246, 0.24)');
+          blueGrad.addColorStop(1, 'rgba(59, 130, 246, 0.08)');
+          ctx.fillStyle = blueGrad;
+          ctx.fillRect(coreX, 580, Math.max(0, arenaRight - coreX), 880);
+
+          // Marco de arena
+          ctx.strokeStyle = tug.suddenDeath ? '#ef4444' : 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = tug.suddenDeath ? 5 : 3;
+          ctx.strokeRect(arenaLeft, 580, arenaWidth, 880);
+
+          // Línea central de empate (50%)
+          ctx.setLineDash([12, 12]);
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(540, 580);
+          ctx.lineTo(540, 1460);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Nombres de equipos y puntajes
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = '800 54px "Barlow Condensed", sans-serif';
+          ctx.fillText(tug.teamRedName.toUpperCase(), arenaLeft + 24, 650);
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 32px "IBM Plex Mono", monospace';
+          ctx.fillText(`${tug.redScore.toLocaleString('es-CO')} pts`, arenaLeft + 24, 696);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = '800 54px "Barlow Condensed", sans-serif';
+          ctx.fillText(tug.teamBlueName.toUpperCase(), arenaRight - 24, 650);
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 32px "IBM Plex Mono", monospace';
+          ctx.fillText(`${tug.blueScore.toLocaleString('es-CO')} pts`, arenaRight - 24, 696);
+
+          // Haces de energía hacia el núcleo
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(arenaLeft + 18, centerY);
+          ctx.lineTo(coreX, centerY);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(arenaRight - 18, centerY);
+          ctx.lineTo(coreX, centerY);
+          ctx.stroke();
+
+          // Avatares activos de cada ejército
+          const reds = (tug.recentPlayers || []).filter((p) => p.team === 'red').slice(0, 10);
+          const blues = (tug.recentPlayers || []).filter((p) => p.team === 'blue').slice(0, 10);
+
+          reds.forEach((p, i) => {
+            const px = arenaLeft + 64 + (i % 2) * 76;
+            const py = 780 + Math.floor(i / 2) * 116;
+            drawCircularAvatar(ctx, px, py, 32, p, '#ef4444', 3.5);
+          });
+
+          blues.forEach((p, i) => {
+            const px = arenaRight - 64 - (i % 2) * 76;
+            const py = 780 + Math.floor(i / 2) * 116;
+            drawCircularAvatar(ctx, px, py, 32, p, '#3b82f6', 3.5);
+          });
+
+          // Núcleo de Plasma Central
+          const pulseR = 68 + Math.sin(timeSec * 8) * 8;
+          const cg = ctx.createRadialGradient(coreX, centerY, 8, coreX, centerY, pulseR + 40);
+          cg.addColorStop(0, '#ffffff');
+          cg.addColorStop(0.35, '#f5b700');
+          cg.addColorStop(0.7, smoothTugPos >= 0 ? 'rgba(239,68,68,0.65)' : 'rgba(59,130,246,0.65)');
+          cg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(coreX, centerY, pulseR + 40, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(coreX, centerY, 54, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '800 30px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const pct = Math.round(50 + smoothTugPos / 2);
+          ctx.fillText(`${pct}%`, coreX, centerY);
+
+          // MVPs actuales abajo
+          ctx.fillStyle = 'rgba(8, 13, 25, 0.8)';
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(arenaLeft, 1490, 456, 110, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
+          ctx.beginPath();
+          ctx.roundRect(arenaRight - 456, 1490, 456, 110, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = '700 20px "IBM Plex Mono", monospace';
+          ctx.fillText('MVP ROJO', arenaLeft + 22, 1524);
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 30px "Barlow Condensed", sans-serif';
+          ctx.fillText(tug.redMvp ? `${tug.redMvp.nickname} (${tug.redMvp.coinsSpent} mon.)` : 'Escribe "ROJO"', arenaLeft + 22, 1564);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = '700 20px "IBM Plex Mono", monospace';
+          ctx.fillText('MVP AZUL', arenaRight - 22, 1524);
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 30px "Barlow Condensed", sans-serif';
+          ctx.fillText(tug.blueMvp ? `${tug.blueMvp.nickname} (${tug.blueMvp.coinsSpent} mon.)` : 'Escribe "AZUL"', arenaRight - 22, 1564);
+
+          if (tug.suddenDeath) {
+            ctx.fillStyle = '#ff6b6b';
+            ctx.font = '800 50px "Barlow Condensed", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('MUERTE SÚBITA · +30s EXTRA', 540, 540);
+          }
+        }
+
+        // ====================================================================
+        // JUEGO 3: LA BÓVEDA DE CRISTAL (Golpe Final)
+        // ====================================================================
+        function drawVaultGame() {
+          const vault = appState.vault;
+          const cx = 420;
+          const cy = 980;
+          const hpPct = vault.maxHp > 0 ? vault.currentHp / vault.maxHp : 0;
+          const damageRatio = 1 - hpPct;
+
+          // Anillos de 4 capas de seguridad (Acero, Titanio, Láser, Cristal)
+          const layers = [
+            { r: 290, label: 'ACERO', color: '#64748b', threshold: 0.75 },
+            { r: 235, label: 'TITANIO', color: '#94a3b8', threshold: 0.50 },
+            { r: 180, label: 'LÁSER', color: '#ef4444', threshold: 0.25 },
+            { r: 122, label: 'CRISTAL', color: '#22d3ee', threshold: 0.0 },
+          ];
+
+          ctx.save();
+          ctx.translate(cx, cy);
+
+          // Aura de congelamiento si está activa
+          if (vault.frozenActive) {
+            const fg = ctx.createRadialGradient(0, 0, 120, 0, 0, 360);
+            fg.addColorStop(0, 'rgba(34,211,238,0.18)');
+            fg.addColorStop(1, 'rgba(34,211,238,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.arc(0, 0, 360, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          layers.forEach((l, idx) => {
+            const broken = hpPct <= l.threshold && idx < 3;
+            ctx.save();
+            ctx.rotate(timeSec * (idx % 2 === 0 ? 0.28 : -0.36));
+            ctx.beginPath();
+            ctx.arc(0, 0, l.r, 0, Math.PI * 2);
+            ctx.strokeStyle = broken ? 'rgba(100,116,139,0.22)' : l.color;
+            ctx.lineWidth = broken ? 4 : 14;
+            if (idx === 2) ctx.setLineDash([28, 16]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          });
+
+          // Núcleo interno de Cristal
+          const coreGrad = ctx.createRadialGradient(-20, -20, 10, 0, 0, 118);
+          coreGrad.addColorStop(0, '#ffffff');
+          coreGrad.addColorStop(0.45, '#22d3ee');
+          coreGrad.addColorStop(1, '#0c4a6e');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 112, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Grietas procedurales proporcionales al daño recibido
+          const crackCount = Math.floor(damageRatio * 14);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 3;
+          for (let c = 0; c < crackCount; c++) {
+            const ang = (c / 14) * Math.PI * 2 + 0.3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            const midR = 45 + (c % 3) * 14;
+            ctx.lineTo(Math.cos(ang + 0.14) * midR, Math.sin(ang + 0.14) * midR);
+            ctx.lineTo(Math.cos(ang - 0.08) * (midR + 55), Math.sin(ang - 0.08) * (midR + 55));
+            ctx.stroke();
+          }
+
+          // Texto central de HP
+          ctx.fillStyle = '#050810';
+          ctx.font = '800 54px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(vault.currentHp), 0, -6);
+          ctx.font = '700 22px "Barlow Condensed", sans-serif';
+          ctx.fillText(`CAPA: ${vault.layer.name.toUpperCase()}`, 0, 38);
+          ctx.restore();
+
+          // Barra de HP horizontal
+          const bx = 66;
+          const by = 1365;
+          const bw = 690;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, 48, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          const barFillW = Math.max(0, (bw - 8) * hpPct);
+          const barGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+          barGrad.addColorStop(0, '#ef4444');
+          barGrad.addColorStop(0.5, '#f5b700');
+          barGrad.addColorStop(1, '#22d3ee');
+          ctx.fillStyle = barGrad;
+          if (barFillW > 2) {
+            ctx.beginPath();
+            ctx.roundRect(bx + 4, by + 4, barFillW, 40, 8);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 26px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`HP ${vault.currentHp.toLocaleString('es-CO')} / ${vault.maxHp.toLocaleString('es-CO')}`, bx + bw / 2, by + 32);
+
+          if (vault.frozenActive && vault.frozenBy) {
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = '800 36px "Barlow Condensed", sans-serif';
+            ctx.fillText(`CONGELADO POR ${vault.frozenBy.nickname.toUpperCase()} (${vault.frozenRemaining}s)`, cx, 610);
+          }
+
+          // Top Atacantes debajo del panel Top 5
+          const listX = 734;
+          const listY = 670;
+          ctx.fillStyle = 'rgba(8, 13, 25, 0.72)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(listX, listY, 318, 290, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = '800 24px "Barlow Condensed", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('MAYOR DAÑO', listX + 20, listY + 34);
+
+          (vault.topAttackers || []).forEach((a, idx) => {
+            const ry = listY + 80 + idx * 42;
+            ctx.fillStyle = idx === 0 ? '#f5b700' : '#e2e8f0';
+            ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${idx + 1}. ${a.nickname.slice(0, 12)}`, listX + 20, ry);
+            ctx.textAlign = 'right';
+            ctx.font = '700 18px "IBM Plex Mono", monospace';
+            ctx.fillText(`-${a.damage}`, listX + 298, ry);
+          });
+        }
+
+        // ====================================================================
+        // Proyectiles, Partículas y Textos Flotantes
+        // ====================================================================
+        function updateAndDrawEffects() {
+          for (let i = projectiles.length - 1; i >= 0; i--) {
+            const pr = projectiles[i];
+            pr.t += pr.speed;
+            const t = Math.min(1, pr.t);
+            const x = pr.sx + (pr.tx - pr.sx) * t + Math.sin(t * Math.PI) * pr.arc;
+            const y = pr.sy + (pr.ty - pr.sy) * t;
+
+            // Estela de fuego o láser
+            if (pr.kind === 'laser') {
+              ctx.strokeStyle = pr.color;
+              ctx.lineWidth = 10 * (1 - t * 0.4);
+              ctx.globalAlpha = 1 - t * 0.5;
+              ctx.beginPath();
+              ctx.moveTo(pr.sx, pr.sy);
+              ctx.lineTo(pr.tx, pr.ty);
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            } else {
+              spawnBurst(x, y, pr.color, 3, 2.2);
+              ctx.fillStyle = '#fff';
+              ctx.beginPath();
+              ctx.arc(x, y, pr.size || 18, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = pr.color;
+              ctx.lineWidth = 6;
+              ctx.stroke();
+            }
+
+            if (pr.t >= 1) {
+              if (pr.onHit) pr.onHit(pr.tx, pr.ty);
+              projectiles.splice(i, 1);
+            }
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.vy += pt.gravity;
+            pt.life -= pt.decay;
+            if (pt.life <= 0) {
+              particles.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y += ft.vy;
+            ft.life -= 0.016;
+            if (ft.life <= 0) {
+              floatingTexts.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.fillStyle = ft.color;
+            ctx.font = `800 ${ft.size}px "Barlow Condensed", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+            ctx.lineWidth = 5;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillText(ft.text, ft.x, ft.y);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        function renderLoop() {
+          timeSec += 0.016;
+          ctx.save();
+          if (shakePower > 0.2) {
+            ctx.translate((Math.random() - 0.5) * shakePower, (Math.random() - 0.5) * shakePower);
+            shakePower *= 0.88;
+          } else {
+            shakePower = 0;
+          }
+
+          drawBackdrop();
+          if (appState) {
+            if (appState.activeGame === 'tower') drawTowerGame();
+            else if (appState.activeGame === 'tug') drawTugGame();
+            else if (appState.activeGame === 'vault') drawVaultGame();
+          }
+          updateAndDrawEffects();
+          ctx.restore();
+
+          requestAnimationFrame(renderLoop);
+        }
+        requestAnimationFrame(renderLoop);
+
+        // ====================================================================
+        // Actualización del DOM HUD (seguro sin innerHTML de datos de usuario)
+        // ====================================================================
+        const gameKicker = document.getElementById('gameKicker');
+        const gameTitle = document.getElementById('gameTitle');
+        const timerPanel = document.getElementById('timerPanel');
+        const timerLabel = document.getElementById('timerLabel');
+        const timerValue = document.getElementById('timerValue');
+        const prizeAmount = document.getElementById('prizeAmount');
+        const frenzyBanner = document.getElementById('frenzyBanner');
+        const pauseChip = document.getElementById('pauseChip');
+        const loyaltyList = document.getElementById('loyaltyList');
+        const rulesStrip = document.getElementById('rulesStrip');
+        const winnerOverlay = document.getElementById('winnerOverlay');
+        const podiumOverlay = document.getElementById('podiumOverlay');
+        const podiumStage = document.getElementById('podiumStage');
+
+        const GAME_META = {
+          tower: {
+            title: 'LA TORRE DEL REY',
+            rules: [
+              ['CHAT "YO"', 'Entra al Piso 1'],
+              ['25 LIKES', 'Sube +1 piso'],
+              ['10+ MON.', 'Escudo 20s'],
+              ['100+ MON.', 'Misil al Rey'],
+            ],
+          },
+          tug: {
+            title: 'GUERRA DE IMPERIOS',
+            rules: [
+              ['CHAT "ROJO/AZUL"', 'Elige ejército'],
+              ['LIKES', '+1 fuerza'],
+              ['REGALOS', 'Láser ×50'],
+              ['< 5% FINAL', 'Muerte Súbita'],
+            ],
+          },
+          vault: {
+            title: 'LA BÓVEDA DE CRISTAL',
+            rules: [
+              ['1 MONEDA', '1 de daño'],
+              ['HORA LOCA', 'Daño doble ×2'],
+              ['50+ MON.', 'Taladro Crítico'],
+              ['GOLPE FINAL', 'MVP de Ronda'],
+            ],
+          },
+        };
+
+        function buildAvatarElement(className, player) {
+          const wrap = document.createElement('div');
+          wrap.className = className;
+          wrap.style.background = player.color || '#334155';
+          if (player.avatarUrl) {
+            const img = document.createElement('img');
+            img.src = player.avatarUrl;
+            img.alt = player.nickname || 'Avatar';
+            img.referrerPolicy = 'no-referrer';
+            img.onerror = () => {
+              wrap.textContent = initialsOf(player.nickname);
+            };
+            wrap.appendChild(img);
+          } else {
+            wrap.textContent = initialsOf(player.nickname);
+          }
+          return wrap;
+        }
+
+        function updateHud(state) {
+          appState = state;
+          const meta = GAME_META[state.activeGame] || GAME_META.tower;
+          escapeTextNode(gameKicker, `ARENA LIVE PRO · RONDA #${state.roundNumber}`);
+          escapeTextNode(gameTitle, meta.title);
+          escapeTextNode(timerValue, formatClock(state.timeLeft));
+          escapeTextNode(prizeAmount, formatCop(state.roundPoolCop));
+
+          const bonuses = state.bonuses || {};
+          const mult = Number(state.activeMultiplier || 1);
+          const turboChip = document.getElementById('turboChip');
+          const customTicker = document.getElementById('customTicker');
+
+          timerPanel.classList.toggle('frenzy', Boolean(state.isFrenzy));
+          frenzyBanner.classList.toggle('active', Boolean(state.isFrenzy));
+          turboChip.classList.toggle('active', Number(state.manualMultiplier || 1) > 1);
+          escapeTextNode(turboChip, `BONO ×${state.manualMultiplier || 1}`);
+          pauseChip.classList.toggle('active', state.roundStatus === 'paused');
+          escapeTextNode(
+            timerLabel,
+            state.isFrenzy
+              ? `FRENESÍ ×${mult}`
+              : mult > 1
+              ? `BONO ×${mult}`
+              : 'TIEMPO RESTANTE'
+          );
+
+          const tMsg = String(state.tickerMessage || '').trim();
+          customTicker.classList.toggle('active', Boolean(tMsg));
+          escapeTextNode(customTicker, tMsg);
+
+          // Reglas inferiores dinámicas según interruptores activos en Admin
+          let activeRules = meta.rules;
+          if (state.activeGame === 'tower') {
+            activeRules = [
+              ['CHAT "YO"', 'Entra a la Torre'],
+              bonuses.likesClimbEnabled === false
+                ? ['LIKES', 'Solo puntos']
+                : [`${state.tower?.likeThreshold || 25} LIKES`, `Sube (máx P${bonuses.towerMaxLikeFloor || 5})`],
+              bonuses.shieldEnabled === false
+                ? ['10+ MON.', 'Sube +4 pisos']
+                : ['10+ MON.', `Escudo ${state.tower?.shieldSeconds || 20}s`],
+              bonuses.missileKnockbackEnabled === false
+                ? ['100+ MON.', 'Toma el Trono']
+                : ['100+ MON.', 'Misil al Rey'],
+            ];
+          } else if (state.activeGame === 'tug') {
+            activeRules = [
+              ['CHAT "ROJO/AZUL"', 'Elige ejército'],
+              ['LIKES', 'Empuja núcleo'],
+              ['REGALOS', 'Láser turbo'],
+              bonuses.suddenDeathEnabled === false
+                ? ['SIN PRÓRROGA', 'Cierre exacto']
+                : ['< 5% FINAL', `Muerte Súbita +${bonuses.suddenDeathSeconds || 30}s`],
+            ];
+          } else if (state.activeGame === 'vault') {
+            activeRules = [
+              ['1 MONEDA', mult > 1 ? `Daño ×${mult}` : '1 de daño'],
+              bonuses.frenzyEnabled === false
+                ? ['BONO FINAL', 'Desactivado']
+                : ['HORA LOCA', `Daño ×2 (${bonuses.frenzyThresholdSeconds || 60}s)`],
+              [`${bonuses.vaultMinDrillCoins || 50}+ MON.`, bonuses.vaultDrillFreezeEnabled === false ? `Taladro ×${bonuses.vaultDrillCritMultiplier || 2}` : 'Taladro + Congela'],
+              ['GOLPE FINAL', 'MVP de Ronda'],
+            ];
+          }
+
+          rulesStrip.replaceChildren();
+          activeRules.forEach(([strongTxt, subTxt]) => {
+            const item = document.createElement('div');
+            item.className = 'rule-item';
+            const st = document.createElement('strong');
+            st.textContent = strongTxt;
+            item.appendChild(st);
+            item.appendChild(document.createTextNode(subTxt));
+            rulesStrip.appendChild(item);
+          });
+
+          // Top 5 Más Activos
+          loyaltyList.replaceChildren();
+          if (!state.topLoyalty || state.topLoyalty.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'loyalty-empty';
+            empty.textContent = 'Participa en el chat o con likes para entrar al Top 5.';
+            loyaltyList.appendChild(empty);
+          } else {
+            state.topLoyalty.forEach((u) => {
+              const row = document.createElement('div');
+              row.className = 'loyalty-row';
+              const rank = document.createElement('div');
+              rank.className = `loyalty-rank r${u.rank}`;
+              rank.textContent = String(u.rank);
+              const av = buildAvatarElement('loyalty-avatar', u);
+              const info = document.createElement('div');
+              info.className = 'loyalty-info';
+              const name = document.createElement('div');
+              name.className = 'loyalty-name';
+              name.textContent = u.nickname;
+              const pts = document.createElement('div');
+              pts.className = 'loyalty-pts';
+              pts.textContent = `${u.points.toLocaleString('es-CO')} pts`;
+              info.append(name, pts);
+              row.append(rank, av, info);
+              loyaltyList.appendChild(row);
+            });
+          }
+
+          // Overlay Ganador de Ronda
+          if (state.roundWinner) {
+            const w = state.roundWinner;
+            document.getElementById('winnerKicker').textContent = `MVP DE LA RONDA #${w.roundNumber}`;
+            const wav = document.getElementById('winnerAvatar');
+            wav.replaceChildren();
+            wav.style.background = w.color || '#334155';
+            if (w.avatarUrl) {
+              const img = document.createElement('img');
+              img.src = w.avatarUrl;
+              img.referrerPolicy = 'no-referrer';
+              img.onerror = () => { wav.textContent = initialsOf(w.nickname); };
+              wav.appendChild(img);
+            } else {
+              wav.textContent = initialsOf(w.nickname);
+            }
+            document.getElementById('winnerName').textContent = w.nickname;
+            document.getElementById('winnerHandle').textContent = `@${w.uniqueId}`;
+            document.getElementById('winnerReason').textContent = w.reason;
+            document.getElementById('winnerReward').textContent = formatCop(w.rewardCop);
+            const autoEl = document.getElementById('autoNextLine');
+            autoEl.textContent = state.autoNewRoundIn > 0
+              ? `Siguiente ronda en ${state.autoNewRoundIn}s...`
+              : '';
+            winnerOverlay.classList.add('visible');
+          } else {
+            winnerOverlay.classList.remove('visible');
+          }
+
+          // Podio Top 3 Fidelización
+          if (state.loyaltyPodium && state.loyaltyPodium.entries && state.loyaltyPodium.entries.length > 0) {
+            const entries = state.loyaltyPodium.entries;
+            const ordered = [entries[1], entries[0], entries[2]].filter(Boolean);
+            podiumStage.replaceChildren();
+            ordered.forEach((u) => {
+              const col = document.createElement('div');
+              const cls = u.rank === 1 ? 'first' : u.rank === 2 ? 'second' : 'third';
+              col.className = `podium-col ${cls}`;
+              const av = buildAvatarElement('podium-avatar', u);
+              const nk = document.createElement('div');
+              nk.className = 'podium-nick';
+              nk.textContent = u.nickname;
+              const pt = document.createElement('div');
+              pt.className = 'podium-pts';
+              pt.textContent = `${u.points.toLocaleString('es-CO')} pts`;
+              const blk = document.createElement('div');
+              blk.className = 'podium-block';
+              blk.textContent = `#${u.rank}`;
+              col.append(av, nk, pt, blk);
+              podiumStage.appendChild(col);
+            });
+            podiumOverlay.classList.add('visible');
+          } else {
+            podiumOverlay.classList.remove('visible');
+          }
+        }
+
+        // ====================================================================
+        // Conexión Socket.io (sala pública)
+        // ====================================================================
+        const socket = io({ transports: ['websocket', 'polling'] });
+
+        socket.on('state:update', (state) => {
+          updateHud(state);
+        });
+
+        socket.on('fx:event', (ev) => {
+          if (!ev) return;
+          if (ev.type === 'join') {
+            SFX.join();
+            showToast('NUEVO JUGADOR', `${ev.nickname} entró al desafío`, 2200);
+            spawnFloatingText(380, 1520, `+ ${ev.nickname}`, '#22d3ee', 28);
+          } else if (ev.type === 'climb') {
+            SFX.like();
+            spawnFloatingText(380, floorToY(ev.floor), `${ev.nickname} ▲ P${ev.floor}`, '#93c5fd', 28);
+          } else if (ev.type === 'gift_small') {
+            SFX.rose();
+            spawnBurst(380, floorToY(ev.toFloor), '#f5b700', 18, 6);
+            spawnFloatingText(380, floorToY(ev.toFloor) - 24, `+${ev.coins} PISO (${ev.nickname})`, '#fde68a', 34);
+          } else if (ev.type === 'gift_shield') {
+            SFX.shield();
+            addShake(8);
+            showToast('ESCUDO ACTIVADO', `${ev.nickname} subió +4 pisos con Escudo`, 3200);
+            spawnBurst(380, floorToY(ev.toFloor), '#22d3ee', 34, 8);
+            spawnFloatingText(380, floorToY(ev.toFloor) - 26, 'ESCUDO 20s', '#22d3ee', 40);
+          } else if (ev.type === 'missile') {
+            SFX.missile();
+            projectiles.push({
+              kind: 'missile',
+              sx: 120,
+              sy: 1740,
+              tx: 380,
+              ty: floorToY(10),
+              arc: -120,
+              t: 0,
+              speed: 0.032,
+              size: 22,
+              color: '#f97316',
+              onHit(hx, hy) {
+                addShake(28);
+                spawnBurst(hx, hy, '#ef4444', 58, 12);
+                spawnBurst(hx, hy, '#f5b700', 38, 9);
+                const msg = ev.outcome === 'shield_break' ? '¡ESCUDO DESTRUIDO!' : '¡NUEVO REY!';
+                spawnFloatingText(hx, hy - 30, msg, '#fde68a', 52);
+              },
+            });
+            const voiceMsg = ev.outcome === 'shield_break'
+              ? `Misil de ${ev.nickname}. Destruyó el escudo del rey.`
+              : `Impacto directo de ${ev.nickname}. Nuevo rey en el trono.`;
+            showToast('MISIL TELEDIRIGIDO', `${ev.nickname} (${ev.coins} monedas)`, 4500);
+            queueSpeak(voiceMsg, true);
+          } else if (ev.type === 'tug_laser') {
+            if (ev.big) SFX.missile(); else SFX.rose();
+            addShake(ev.big ? 20 : 6);
+            const sx = ev.team === 'red' ? 110 : 970;
+            const tx = 60 + 960 * ((smoothTugPos + 100) / 200);
+            projectiles.push({
+              kind: 'laser',
+              sx,
+              sy: 880 + Math.random() * 280,
+              tx,
+              ty: 1020,
+              arc: 0,
+              t: 0,
+              speed: 0.08,
+              color: ev.team === 'red' ? '#ef4444' : '#3b82f6',
+              onHit(hx, hy) {
+                spawnBurst(hx, hy, ev.team === 'red' ? '#ef4444' : '#3b82f6', ev.big ? 45 : 18, 8);
+              },
+            });
+          } else if (ev.type === 'vault_hit') {
+            SFX.rose();
+            addShake(5);
+            spawnBurst(420, 980, '#22d3ee', 16, 6);
+            spawnFloatingText(420, 880, `-${ev.damage} HP`, '#fde68a', 38);
+          } else if (ev.type === 'vault_drill') {
+            SFX.drill();
+            addShake(22);
+            spawnBurst(420, 980, '#22d3ee', 46, 11);
+            spawnBurst(420, 980, '#f5b700', 30, 9);
+            spawnFloatingText(420, 840, `TALADRO -${ev.damage} HP`, '#22d3ee', 52);
+            showToast('TALADRO CRÍTICO', `${ev.nickname} congeló la arena por 3s`, 4000);
+            queueSpeak(`Taladro crítico de ${ev.nickname}. Arena congelada.`, true);
+          } else if (ev.type === 'frenzy_start') {
+            SFX.frenzy();
+            showToast('HORA LOCA ×2', 'Últimos 60 segundos: puntos y ataques al doble', 4500);
+            queueSpeak('Hora loca activada. Todos los puntos y ataques valen doble.', true);
+          } else if (ev.type === 'sudden_death') {
+            SFX.frenzy();
+            addShake(14);
+            showToast('MUERTE SÚBITA', '+30 segundos extra por empate técnico', 4500);
+            queueSpeak('Muerte súbita. Treinta segundos extra.', true);
+          } else if (ev.type === 'round_winner') {
+            SFX.win();
+            spawnConfetti(110);
+            queueSpeak(`Felicidades ${ev.nickname}, MVP de la ronda.`, true);
+          } else if (ev.type === 'loyalty_podium') {
+            SFX.win();
+            spawnConfetti(100);
+            const leader = ev.entries && ev.entries[0] ? ev.entries[0].nickname : '';
+            queueSpeak(`Podio de actividad del día. Primer lugar para ${leader}.`, true);
+          } else if (ev.type === 'combo_progress') {
+            if (!appState?.bonuses || appState.bonuses.streamAnnouncementsEnabled !== false) {
+              showToast('COMBO EN CURSO', `${ev.nickname}: ${ev.giftName} ×${ev.repeatCount}`, 1800);
+            }
+          } else if (ev.type === 'multiplier_change') {
+            SFX.frenzy();
+            showToast(ev.multiplier > 1 ? `BONO TURBO ×${ev.multiplier}` : 'VELOCIDAD NORMAL', ev.message || '', 3800);
+            if (!appState?.bonuses || appState.bonuses.streamAnnouncementsEnabled !== false) {
+              queueSpeak(ev.message || '', true);
+            }
+          } else if (ev.type === 'pool_bonus') {
+            SFX.win();
+            spawnConfetti(42);
+            showToast('BONO EN RECOMPENSA', ev.message || '', 4400);
+            if (!appState?.bonuses || appState.bonuses.streamAnnouncementsEnabled !== false) {
+              queueSpeak(ev.message || '', true);
+            }
+          } else if (ev.type === 'admin_announcement') {
+            SFX.rose();
+            showToast('AVISO DEL TORNEO', ev.message || '', 5000);
+            if (ev.speak && (!appState?.bonuses || appState.bonuses.streamAnnouncementsEnabled !== false)) {
+              queueSpeak(ev.message || '', true);
+            }
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

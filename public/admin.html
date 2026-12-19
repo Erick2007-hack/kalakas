@@ -1,0 +1,1630 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARENA LIVE PRO — Centro de Comando Privado</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #080c14;
+        --surface: #0f1623;
+        --surface-alt: #131c2e;
+        --border: rgba(148, 163, 184, 0.16);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --gold: #eab308;
+        --emerald: #10b981;
+        --amber: #f59e0b;
+        --crimson: #ef4444;
+        --cyan: #22d3ee;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        min-height: 100vh;
+        line-height: 1.45;
+      }
+
+      .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+      .display { font-family: 'Barlow Condensed', sans-serif; }
+
+      /* Gate PIN */
+      .login-gate {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 32px;
+      }
+
+      .login-title {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 38px;
+        font-weight: 800;
+        color: #fff;
+        margin-bottom: 6px;
+      }
+
+      .login-sub {
+        font-size: 14px;
+        color: var(--muted);
+        margin-bottom: 24px;
+      }
+
+      .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      input[type="text"],
+      input[type="password"],
+      input[type="number"] {
+        width: 100%;
+        background: #0a101b;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 9px 12px;
+        color: var(--text);
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.16s ease;
+      }
+
+      input:focus { border-color: var(--gold); }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        cursor: pointer;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+
+      .btn:hover { background: #1a263d; border-color: rgba(148, 163, 184, 0.36); }
+      .btn:active { transform: translateY(1px); }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+      .btn-primary {
+        background: var(--gold);
+        color: #090d16;
+        border-color: var(--gold);
+        font-weight: 700;
+      }
+      .btn-primary:hover { background: #facc15; border-color: #facc15; }
+
+      .btn-danger {
+        background: rgba(239, 68, 68, 0.14);
+        color: #fca5a5;
+        border-color: rgba(239, 68, 68, 0.35);
+      }
+      .btn-danger:hover { background: rgba(239, 68, 68, 0.24); }
+
+      .btn-emerald {
+        background: rgba(16, 185, 129, 0.14);
+        color: #6ee7b7;
+        border-color: rgba(16, 185, 129, 0.35);
+      }
+      .btn-emerald:hover { background: rgba(16, 185, 129, 0.24); }
+
+      .btn-cyan {
+        background: rgba(34, 211, 238, 0.14);
+        color: #67e8f9;
+        border-color: rgba(34, 211, 238, 0.38);
+      }
+      .btn-cyan:hover { background: rgba(34, 211, 238, 0.22); }
+
+      .btn-active {
+        background: rgba(234, 179, 8, 0.18);
+        color: #fde68a;
+        border-color: rgba(234, 179, 8, 0.65);
+      }
+
+      .login-error {
+        margin-top: 12px;
+        font-size: 13px;
+        color: #fca5a5;
+        min-height: 18px;
+      }
+
+      /* Shell autenticado */
+      .app-shell { display: none; min-height: 100vh; flex-direction: column; }
+      .app-shell.visible { display: flex; }
+
+      .topbar {
+        height: 64px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(10, 15, 25, 0.94);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        position: sticky;
+        top: 0;
+        z-index: 25;
+      }
+
+      .topbar-brand {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: #fff;
+        white-space: nowrap;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .gift-alert-banner {
+        display: none;
+        padding: 11px 24px;
+        background: rgba(234, 179, 8, 0.16);
+        border-bottom: 1px solid rgba(234, 179, 8, 0.45);
+        color: #fde68a;
+        font-size: 13px;
+        font-weight: 600;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .gift-alert-banner.visible { display: flex; }
+
+      .main-grid {
+        width: 100%;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 22px 24px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      /* KPI financieras siempre visibles */
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .kpi-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+      }
+
+      .kpi-box.highlight { border-color: rgba(234, 179, 8, 0.45); }
+      .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+      .kpi-val {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 22px;
+        font-weight: 700;
+        color: #fff;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi-box.highlight .kpi-val { color: var(--gold); }
+      .kpi-val.green { color: #34d399; }
+      .kpi-val.cyan { color: var(--cyan); }
+      .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+      /* Pestañas segmentadas limpias */
+      .tabs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        width: fit-content;
+      }
+
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+      .tab-btn.active { background: var(--gold); color: #090d16; font-weight: 700; }
+
+      .tab-panel { display: none; flex-direction: column; gap: 20px; }
+      .tab-panel.active { display: flex; }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 18px;
+        align-items: start;
+      }
+
+      .two-col-eq {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .panel-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .panel-title { font-size: 15px; font-weight: 700; color: #fff; }
+      .panel-meta { font-size: 12px; color: var(--muted); }
+
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .sim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+
+      /* Interruptores ON/OFF modernos */
+      .toggle-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      }
+
+      .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+      .toggle-info { flex: 1; min-width: 0; }
+      .toggle-name { font-size: 13px; font-weight: 600; color: #f8fafc; }
+      .toggle-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+      .switch {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+        display: inline-block;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        inset: 0;
+        background: #233047;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease;
+      }
+
+      .slider::before {
+        content: '';
+        position: absolute;
+        height: 18px;
+        width: 18px;
+        left: 2px;
+        top: 2px;
+        background: #cbd5e1;
+        border-radius: 999px;
+        transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
+      }
+
+      .switch input:checked + .slider {
+        background: rgba(16, 185, 129, 0.32);
+        border-color: var(--emerald);
+      }
+
+      .switch input:checked + .slider::before {
+        transform: translateX(20px);
+        background: #34d399;
+      }
+
+      .checkbox-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .checkbox-line input { width: auto; accent-color: var(--gold); }
+
+      /* Tablas */
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th {
+        text-align: left;
+        padding: 10px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      td {
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        vertical-align: middle;
+      }
+      tr:hover td { background: rgba(255, 255, 255, 0.02); }
+      .num { text-align: right; font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+      .status-text { font-size: 12px; font-weight: 600; }
+      .status-text.delivered { color: #34d399; }
+      .status-text.pending { color: #fbbf24; }
+
+      /* Feed de eventos */
+      .feed-list {
+        max-height: 310px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .feed-item {
+        padding: 7px 8px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+        display: flex;
+        gap: 10px;
+        font-size: 12px;
+      }
+      .feed-time { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+      .feed-body { flex: 1; min-width: 0; }
+      .feed-user { font-weight: 600; color: #e2e8f0; margin-right: 6px; }
+      .feed-msg { color: #94a3b8; }
+      .feed-item.gift .feed-msg { color: #fde68a; }
+      .feed-item.win .feed-msg { color: #34d399; }
+      .feed-item.alert .feed-msg { color: #fca5a5; }
+
+      .inline-feedback { font-size: 12px; color: #6ee7b7; min-height: 16px; }
+
+      @media (max-width: 1180px) {
+        .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .two-col, .two-col-eq { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 680px) {
+        .kpi-row, .form-grid-2, .form-grid-3, .sim-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Gate de Autenticación por PIN -->
+    <div class="login-gate" id="loginGate">
+      <div class="login-card">
+        <div class="login-title">ARENA LIVE PRO</div>
+        <div class="login-sub">Centro de comando privado. Ingresa tu PIN para acceder a finanzas en COP, bonos y controles en vivo.</div>
+        <form id="loginForm">
+          <label class="field-label" for="pinInput">PIN de administrador</label>
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Ingresa tu PIN" required />
+          <div style="margin-top: 16px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%;" id="loginBtn">Entrar al panel</button>
+          </div>
+          <div class="login-error" id="loginError"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Panel Privado Autenticado -->
+    <div class="app-shell" id="appShell">
+      <header class="topbar">
+        <div class="topbar-brand">ARENA LIVE PRO</div>
+        <div class="topbar-actions">
+          <a class="btn" href="/stream.html" target="_blank" rel="noopener">Abrir stream 9:16</a>
+          <button class="btn" id="soundToggleBtn" type="button">Alerta: ON</button>
+          <button class="btn btn-danger" id="logoutBtn" type="button">Bloquear</button>
+        </div>
+      </header>
+
+      <div class="gift-alert-banner" id="giftAlertBanner">
+        <span id="giftAlertText">Regalo grande confirmado</span>
+        <button class="btn btn-sm" id="dismissAlertBtn" type="button">Cerrar</button>
+      </div>
+
+      <main class="main-grid">
+        <!-- Bóveda Privada: KPIs siempre visibles -->
+        <section class="kpi-row">
+          <div class="kpi-box">
+            <div class="kpi-label">Diamantes confirmados hoy</div>
+            <div class="kpi-val mono" id="kpiDiamonds">0</div>
+            <div class="kpi-sub" id="kpiRoundsSub">0 rondas cerradas</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Ganancia bruta hoy (COP)</div>
+            <div class="kpi-val mono" id="kpiGross">$0</div>
+            <div class="kpi-sub" id="kpiRateSub">Tasa: $21 COP / diamante</div>
+          </div>
+          <div class="kpi-box highlight">
+            <div class="kpi-label">Pozo de ronda actual (Público)</div>
+            <div class="kpi-val mono" id="kpiPool">$0</div>
+            <div class="kpi-sub" id="kpiPoolPctSub">50% del margen neto</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Fondo de fidelización</div>
+            <div class="kpi-val mono cyan" id="kpiLoyalty">$0</div>
+            <div class="kpi-sub" id="kpiLoyaltySub">Reserva 10% activa</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Ganancia neta libre creador</div>
+            <div class="kpi-val mono green" id="kpiCreator">$0</div>
+            <div class="kpi-sub" id="kpiDateSub">Caja operativa</div>
+          </div>
+        </section>
+
+        <!-- Barra de pestañas -->
+        <nav class="tabs-bar" aria-label="Secciones del centro de comando">
+          <button class="tab-btn active" type="button" data-tab="live">Control en Vivo</button>
+          <button class="tab-btn" type="button" data-tab="bonuses">Bonos y Reglas</button>
+          <button class="tab-btn" type="button" data-tab="finance">Finanzas y Física</button>
+          <button class="tab-btn" type="button" data-tab="players">Jugadores y Ganadores</button>
+        </nav>
+
+        <!-- TAB 1: Control en Vivo + Simulador + Monitor -->
+        <section class="tab-panel active" id="tab-live">
+          <div class="two-col">
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">Conexión TikTok LIVE y control de ronda</div>
+                    <div class="panel-meta" id="liveMeta">Desconectado · Ronda #1 · Multiplicador ×1</div>
+                  </div>
+                  <span class="mono" style="font-size: 15px; color: var(--gold); font-weight: 700;" id="liveClock">03:00</span>
+                </div>
+
+                <div class="row">
+                  <input id="tiktokUserInput" type="text" placeholder="@usuario_tiktok" style="flex: 1; min-width: 180px;" />
+                  <button class="btn btn-primary" id="connectTiktokBtn" type="button">Conectar LIVE</button>
+                  <button class="btn btn-danger" id="disconnectTiktokBtn" type="button">Desconectar</button>
+                </div>
+                <div class="inline-feedback" id="tiktokFeedback"></div>
+
+                <div>
+                  <div class="field-label">Cambiar juego al instante</div>
+                  <div class="row">
+                    <button class="btn" id="gameTowerBtn" type="button">1. La Torre del Rey</button>
+                    <button class="btn" id="gameTugBtn" type="button">2. Guerra de Imperios</button>
+                    <button class="btn" id="gameVaultBtn" type="button">3. La Bóveda de Cristal</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="field-label">Reloj y premiación</div>
+                  <div class="row">
+                    <button class="btn" id="pauseBtn" type="button">Pausar reloj</button>
+                    <button class="btn" id="addTimeBtn" type="button">+1 min</button>
+                    <button class="btn btn-danger" id="closeRoundBtn" type="button">Cerrar ronda</button>
+                    <button class="btn btn-emerald" id="newRoundBtn" type="button">Nueva ronda</button>
+                    <button class="btn btn-primary" id="proclaimLoyaltyBtn" type="button">Proclamar ganadores de actividad</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="field-label">Bono Turbo manual (multiplicador global de la ronda)</div>
+                  <div class="row">
+                    <button class="btn" type="button" data-mult="1" id="mult1Btn">Desactivar (×1)</button>
+                    <button class="btn btn-cyan" type="button" data-mult="2" id="mult2Btn">Activar Bono ×2</button>
+                    <button class="btn btn-primary" type="button" data-mult="3" id="mult3Btn">Activar Súper Bono ×3</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">Anuncios rápidos y bono al pozo</div>
+                    <div class="panel-meta">Envía avisos al stream o suma un incentivo fijo al pozo de ronda</div>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <input id="announceInput" type="text" maxlength="110" placeholder="Ej: ¡Última oportunidad para entrar al Trono!" style="flex: 1; min-width: 200px;" />
+                  <label class="checkbox-line">
+                    <input id="announceSpeakChk" type="checkbox" checked />
+                    Leer en voz
+                  </label>
+                  <button class="btn btn-primary" id="sendAnnounceBtn" type="button">Enviar aviso</button>
+                </div>
+
+                <div class="row">
+                  <input id="tickerInput" type="text" maxlength="110" placeholder="Cintillo fijo debajo del pozo (vacío = oculto)" style="flex: 1; min-width: 200px;" />
+                  <button class="btn" id="saveTickerBtn" type="button">Actualizar cintillo</button>
+                  <button class="btn btn-sm" id="clearTickerBtn" type="button">Quitar</button>
+                </div>
+
+                <div>
+                  <div class="field-label">Inyectar bono directo al Pozo de Ronda (no altera diamantes ni ganancia bruta)</div>
+                  <div class="row">
+                    <button class="btn btn-emerald btn-sm" type="button" data-pool-add="5000">+$5.000 COP</button>
+                    <button class="btn btn-emerald btn-sm" type="button" data-pool-add="10000">+$10.000 COP</button>
+                    <button class="btn btn-emerald btn-sm" type="button" data-pool-add="25000">+$25.000 COP</button>
+                    <input id="customPoolBonus" type="number" step="1000" placeholder="Otro monto" style="width: 130px;" />
+                    <button class="btn btn-sm" type="button" id="applyPoolBonusBtn">Aplicar</button>
+                  </div>
+                </div>
+                <div class="inline-feedback" id="liveActionFeedback"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">Laboratorio de pruebas</div>
+                    <div class="panel-meta">Simula tráfico real y anti-fraude sin conectar a TikTok</div>
+                  </div>
+                </div>
+                <div class="sim-grid">
+                  <button class="btn" type="button" data-sim="sim_join_10">Simular 10 Usuarios Entrando</button>
+                  <button class="btn" type="button" data-sim="sim_likes">Simular Ráfaga de Likes</button>
+                  <button class="btn" type="button" data-sim="sim_rose">Simular Rosa (1 moneda)</button>
+                  <button class="btn" type="button" data-sim="sim_shield">Simular Escudo (30 monedas)</button>
+                  <button class="btn btn-primary" type="button" data-sim="sim_missile">Simular Misil (500 monedas)</button>
+                  <button class="btn btn-danger" type="button" data-sim="sim_last_10">Simular Últimos 10 Segundos de Ronda</button>
+                  <button class="btn btn-cyan" type="button" data-sim="sim_combo_streak">Probar Combo Anti-Fraude (×5)</button>
+                  <button class="btn btn-emerald" type="button" data-sim="sim_random_battle">Simular Escaramuza (6s)</button>
+                </div>
+                <div class="inline-feedback" id="simFeedback"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <div class="panel-title">Monitor en vivo</div>
+                    <div class="panel-meta">Combos pendientes y regalos confirmados (repeatEnd)</div>
+                  </div>
+                </div>
+                <div class="feed-list" id="eventFeed">
+                  <div class="panel-meta">Esperando eventos de la arena...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Interruptores de Bonos y Reglas -->
+        <section class="tab-panel" id="tab-bonuses">
+          <form id="bonusesForm" class="two-col-eq">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Bonos generales y automatización</div>
+                  <div class="panel-meta">Activa o desactiva cada bono al instante</div>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">Guardar bonos</button>
+              </div>
+
+              <div class="toggle-list">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Hora Loca / Frenesí ×2 automático</div>
+                    <div class="toggle-desc">Duplica puntos y ataques en el tramo final de la ronda.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="frenzyEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Auto nueva ronda</div>
+                    <div class="toggle-desc">Al terminar de celebrar al ganador, arranca la siguiente ronda sola.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="autoNewRoundEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Avisos y narración en stream</div>
+                    <div class="toggle-desc">Activa o desactiva banners de eventos y lectura de voz en la pantalla 9:16.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="streamAnnouncementsEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Sistema de puntos de fidelización (Global)</div>
+                    <div class="toggle-desc">Si lo apagas, deja de sumar puntos en el Top 5 sin borrar los acumulados.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="loyaltyPointsEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Bono por chat (anti-spam 5s)</div>
+                    <div class="toggle-desc">Suma puntos de lealtad cuando un espectador comenta.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="loyaltyChatBonusEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Bono por cada 10 likes</div>
+                    <div class="toggle-desc">Premia la interacción con corazones en el Top 5.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="loyaltyLikeBonusEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Bono por regalos confirmados</div>
+                    <div class="toggle-desc">Multiplica cada moneda confirmada por puntos de fidelización.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="loyaltyGiftBonusEnabled" /><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <div class="form-grid-3" style="margin-top: 6px;">
+                <div>
+                  <label class="field-label" for="frenzyThresholdSeconds">Inicio Hora Loca (seg)</label>
+                  <input id="frenzyThresholdSeconds" type="number" min="15" max="180" step="5" />
+                </div>
+                <div>
+                  <label class="field-label" for="roundWinnerDurationSec">Duración ganador (seg)</label>
+                  <input id="roundWinnerDurationSec" type="number" min="6" max="30" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="loyaltyChatPoints">Pts por chat</label>
+                  <input id="loyaltyChatPoints" type="number" min="0" max="50" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="loyaltyLikePointsPer10">Pts c/10 likes</label>
+                  <input id="loyaltyLikePointsPer10" type="number" min="0" max="50" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="loyaltyGiftPointsPerCoin">Pts por moneda</label>
+                  <input id="loyaltyGiftPointsPerCoin" type="number" min="0" max="200" step="1" />
+                </div>
+              </div>
+              <div class="inline-feedback" id="bonusesFeedback"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Interruptores por juego</div>
+                  <div class="panel-meta">Personaliza dificultad, escudos, prórrogas y críticos</div>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">Aplicar en vivo</button>
+              </div>
+
+              <div class="toggle-list">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Torre: Escudo de energía (10–99 mon.)</div>
+                    <div class="toggle-desc">Otorga protección contra 1 misil directo al enviar regalo mediano.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="shieldEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Torre: Derribo total por misil</div>
+                    <div class="toggle-desc">Encendido: baja al Rey al Piso 1. Apagado: solo lo baja al Piso 8.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="missileKnockbackEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Torre: Subida gratuita por likes</div>
+                    <div class="toggle-desc">Permite escalar pisos acumulados con likes hasta el tope configurado.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="likesClimbEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Imperios: Muerte Súbita automática</div>
+                    <div class="toggle-desc">Si termina con menos de 5% de diferencia, añade tiempo extra.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="suddenDeathEnabled" /><span class="slider"></span></label>
+                </div>
+
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <div class="toggle-name">Bóveda: Congelar atacantes con Taladro</div>
+                    <div class="toggle-desc">Bloquea a los demás jugadores 3s cuando alguien lanza un Taladro Crítico.</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="vaultDrillFreezeEnabled" /><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <div class="form-grid-3" style="margin-top: 6px;">
+                <div>
+                  <label class="field-label" for="towerMaxLikeFloor">Torre: Piso máx likes</label>
+                  <input id="towerMaxLikeFloor" type="number" min="2" max="9" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="towerJoinBonusFloors">Torre: Bono piso inicial</label>
+                  <input id="towerJoinBonusFloors" type="number" min="0" max="4" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="suddenDeathSeconds">Prórroga M. Súbita (s)</label>
+                  <input id="suddenDeathSeconds" type="number" min="10" max="120" step="5" />
+                </div>
+                <div>
+                  <label class="field-label" for="vaultMinDrillCoins">Bóveda: Mon. Taladro</label>
+                  <input id="vaultMinDrillCoins" type="number" min="10" max="500" step="5" />
+                </div>
+                <div>
+                  <label class="field-label" for="vaultDrillCritMultiplier">Mult. daño Taladro</label>
+                  <input id="vaultDrillCritMultiplier" type="number" min="1" max="4" step="0.5" />
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- TAB 3: Finanzas y Física -->
+        <section class="tab-panel" id="tab-finance">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Bóveda financiera (COP) y física de juegos</div>
+                <div class="panel-meta">Solo el pozo de ronda viaja a la pantalla pública</div>
+              </div>
+              <div class="row">
+                <button class="btn" id="exportReportBtn" type="button">Exportar cierre (.txt)</button>
+                <button class="btn btn-cyan" id="exportBackupBtn" type="button">Respaldo JSON</button>
+                <button class="btn btn-danger" id="resetFinanceBtn" type="button">Reiniciar caja</button>
+                <button class="btn btn-danger" id="resetLoyaltyBtn" type="button">Reiniciar Top 5</button>
+              </div>
+            </div>
+
+            <form id="settingsForm">
+              <div class="form-grid-3">
+                <div>
+                  <label class="field-label" for="copPerDiamond">Tasa neta / diamante (COP)</label>
+                  <input id="copPerDiamond" type="number" min="1" max="5000" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="prizePoolPercent">% Pozo de premios</label>
+                  <input id="prizePoolPercent" type="number" min="0" max="100" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="loyaltyReservePercent">% Reserva fidelización</label>
+                  <input id="loyaltyReservePercent" type="number" min="0" max="40" step="1" />
+                </div>
+              </div>
+
+              <div style="margin-top: 12px;">
+                <label class="checkbox-line">
+                  <input id="loyaltyReserveEnabled" type="checkbox" />
+                  Reservar porcentaje adicional para el Top #1 de Actividad al final del directo
+                </label>
+              </div>
+
+              <div class="form-grid-3" style="margin-top: 16px;">
+                <div>
+                  <label class="field-label" for="roundDurationSeconds">Duración ronda (seg)</label>
+                  <input id="roundDurationSeconds" type="number" min="30" max="1800" step="10" />
+                </div>
+                <div>
+                  <label class="field-label" for="towerLikeThreshold">Torre: Likes por piso</label>
+                  <input id="towerLikeThreshold" type="number" min="5" max="200" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="towerShieldSeconds">Torre: Escudo (seg)</label>
+                  <input id="towerShieldSeconds" type="number" min="5" max="90" step="1" />
+                </div>
+                <div>
+                  <label class="field-label" for="tugTeamRedName">Imperios: Equipo Rojo</label>
+                  <input id="tugTeamRedName" type="text" maxlength="18" />
+                </div>
+                <div>
+                  <label class="field-label" for="tugTeamBlueName">Imperios: Equipo Azul</label>
+                  <input id="tugTeamBlueName" type="text" maxlength="18" />
+                </div>
+                <div>
+                  <label class="field-label" for="vaultInitialHp">Bóveda: HP inicial</label>
+                  <input id="vaultInitialHp" type="number" min="100" max="50000" step="100" />
+                </div>
+                <div>
+                  <label class="field-label" for="tugCoinForce">Imperios: Fuerza / moneda</label>
+                  <input id="tugCoinForce" type="number" min="5" max="500" step="5" />
+                </div>
+                <div>
+                  <label class="field-label" for="tugLikeForce">Imperios: Fuerza / like</label>
+                  <input id="tugLikeForce" type="number" min="1" max="20" step="1" />
+                </div>
+              </div>
+
+              <div class="row" style="margin-top: 14px; justify-content: space-between;">
+                <div class="row">
+                  <button class="btn btn-sm" type="button" data-vault-preset="500">Bóveda 500 HP</button>
+                  <button class="btn btn-sm" type="button" data-vault-preset="1000">1.000 HP</button>
+                  <button class="btn btn-sm" type="button" data-vault-preset="5000">5.000 HP</button>
+                </div>
+                <button class="btn btn-primary" type="submit">Guardar finanzas y física</button>
+              </div>
+              <div class="inline-feedback" id="settingsFeedback" style="margin-top: 8px;"></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 4: Jugadores Activos + Ganadores Verificados -->
+        <section class="tab-panel" id="tab-players">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Jugadores activos en la ronda actual</div>
+                <div class="panel-meta">Moderación rápida en vivo (+piso, quitar escudo o expulsar)</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>@uniqueId</th>
+                    <th>Apodo</th>
+                    <th>Estado en arena</th>
+                    <th class="num">Puntos / Daño</th>
+                    <th class="num">Monedas</th>
+                    <th style="text-align: right;">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="activePlayersBody">
+                  <tr>
+                    <td colspan="6" style="color: var(--muted); padding: 14px 10px;">Sin jugadores activos en esta ronda.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Historial de ganadores verificados</div>
+                <div class="panel-meta">Registro con @uniqueId exacto para auditoría anti-fraude</div>
+              </div>
+              <input id="winnerSearch" type="text" placeholder="Buscar @usuario o juego..." style="max-width: 260px;" />
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ronda</th>
+                    <th>Juego</th>
+                    <th>@uniqueId</th>
+                    <th>Apodo</th>
+                    <th>Motivo</th>
+                    <th class="num">Premio (COP)</th>
+                    <th>Estado</th>
+                    <th style="text-align: right;">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="winnersBody">
+                  <tr>
+                    <td colspan="8" style="color: var(--muted); padding: 16px 10px;">Aún no hay ganadores registrados.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      (() => {
+        'use strict';
+
+        // Token mantenido solo en memoria JS (más seguro que localStorage)
+        let authToken = '';
+        let adminState = null;
+        let alertSoundEnabled = true;
+        let socket = null;
+        let confirmFinanceArmed = false;
+        let confirmLoyaltyArmed = false;
+
+        const loginGate = document.getElementById('loginGate');
+        const appShell = document.getElementById('appShell');
+        const loginForm = document.getElementById('loginForm');
+        const pinInput = document.getElementById('pinInput');
+        const loginError = document.getElementById('loginError');
+        const giftAlertBanner = document.getElementById('giftAlertBanner');
+        const giftAlertText = document.getElementById('giftAlertText');
+
+        // Navegación por pestañas
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
+          });
+        });
+
+        function formatCop(v) { return `$${Math.round(v || 0).toLocaleString('es-CO')}`; }
+        function formatClock(sec) {
+          const s = Math.max(0, Math.floor(sec || 0));
+          return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        function playAdminChime() {
+          if (!alertSoundEnabled) return;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ctx = new AC();
+            const now = ctx.currentTime;
+            [[660, 0], [880, 0.14], [1100, 0.28]].forEach(([f, d]) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(f, now + d);
+              gain.gain.setValueAtTime(0.001, now + d);
+              gain.gain.linearRampToValueAtTime(0.14, now + d + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + d + 0.22);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + d);
+              osc.stop(now + d + 0.24);
+            });
+          } catch {
+            // Ignorar bloqueo de autoplay
+          }
+        }
+
+        function flashFeedback(elId, message, isErr = false) {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.textContent = message;
+          el.style.color = isErr ? '#fca5a5' : '#6ee7b7';
+          setTimeout(() => { if (el.textContent === message) el.textContent = ''; }, 3200);
+        }
+
+        function emitAction(action, data = {}, feedbackId = '') {
+          if (!socket || !authToken) return;
+          socket.emit('admin:action', { action, data }, (res) => {
+            if (res && !res.ok && feedbackId) {
+              flashFeedback(feedbackId, res.error || 'Error ejecutando acción.', true);
+            }
+          });
+        }
+
+        function hydrateAllInputs(settings) {
+          const valueIds = [
+            'copPerDiamond', 'prizePoolPercent', 'loyaltyReservePercent',
+            'roundDurationSeconds', 'towerLikeThreshold', 'towerShieldSeconds',
+            'tugTeamRedName', 'tugTeamBlueName', 'tugCoinForce', 'tugLikeForce',
+            'vaultInitialHp', 'frenzyThresholdSeconds', 'roundWinnerDurationSec',
+            'loyaltyChatPoints', 'loyaltyLikePointsPer10', 'loyaltyGiftPointsPerCoin',
+            'towerMaxLikeFloor', 'towerJoinBonusFloors', 'suddenDeathSeconds',
+            'vaultMinDrillCoins', 'vaultDrillCritMultiplier',
+          ];
+          valueIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && document.activeElement !== el && settings[id] !== undefined) {
+              el.value = String(settings[id]);
+            }
+          });
+
+          const boolIds = [
+            'loyaltyReserveEnabled', 'frenzyEnabled', 'autoNewRoundEnabled',
+            'streamAnnouncementsEnabled', 'loyaltyPointsEnabled', 'loyaltyChatBonusEnabled',
+            'loyaltyLikeBonusEnabled', 'loyaltyGiftBonusEnabled', 'shieldEnabled',
+            'missileKnockbackEnabled', 'likesClimbEnabled', 'suddenDeathEnabled',
+            'vaultDrillFreezeEnabled',
+          ];
+          boolIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && document.activeElement !== el && typeof settings[id] === 'boolean') {
+              el.checked = settings[id];
+            }
+          });
+
+          const tickerEl = document.getElementById('tickerInput');
+          if (tickerEl && document.activeElement !== tickerEl && typeof settings.tickerMessage === 'string') {
+            tickerEl.value = settings.tickerMessage;
+          }
+        }
+
+        function renderActivePlayers() {
+          const tbody = document.getElementById('activePlayersBody');
+          const rows = adminState?.activePlayers || [];
+          tbody.replaceChildren();
+          if (rows.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 6;
+            td.style.color = '#94a3b8';
+            td.style.padding = '14px 10px';
+            td.textContent = 'Sin jugadores activos en esta ronda.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+          }
+
+          rows.forEach((p) => {
+            const tr = document.createElement('tr');
+
+            const cUid = document.createElement('td');
+            cUid.className = 'mono';
+            cUid.textContent = `@${p.uniqueId}`;
+
+            const cNick = document.createElement('td');
+            cNick.textContent = p.nickname;
+
+            const cDet = document.createElement('td');
+            cDet.style.color = '#94a3b8';
+            cDet.textContent = p.detail;
+
+            const cScore = document.createElement('td');
+            cScore.className = 'num';
+            cScore.textContent = p.score.toLocaleString('es-CO');
+
+            const cCoins = document.createElement('td');
+            cCoins.className = 'num';
+            cCoins.textContent = p.coinsSpent.toLocaleString('es-CO');
+
+            const cAct = document.createElement('td');
+            cAct.style.textAlign = 'right';
+            const wrap = document.createElement('div');
+            wrap.className = 'row';
+            wrap.style.justifyContent = 'flex-end';
+
+            if (p.game === 'tower') {
+              const boostBtn = document.createElement('button');
+              boostBtn.type = 'button';
+              boostBtn.className = 'btn btn-emerald btn-sm';
+              boostBtn.textContent = '+1 piso';
+              boostBtn.addEventListener('click', () => emitAction('player_mod', { uniqueId: p.uniqueId, op: 'boost' }));
+              wrap.appendChild(boostBtn);
+
+              if (p.hasShield) {
+                const stripBtn = document.createElement('button');
+                stripBtn.type = 'button';
+                stripBtn.className = 'btn btn-sm';
+                stripBtn.textContent = 'Quitar escudo';
+                stripBtn.addEventListener('click', () => emitAction('player_mod', { uniqueId: p.uniqueId, op: 'strip_shield' }));
+                wrap.appendChild(stripBtn);
+              }
+            }
+
+            const kickBtn = document.createElement('button');
+            kickBtn.type = 'button';
+            kickBtn.className = 'btn btn-danger btn-sm';
+            kickBtn.textContent = 'Expulsar';
+            kickBtn.addEventListener('click', () => emitAction('player_mod', { uniqueId: p.uniqueId, op: 'kick' }));
+            wrap.appendChild(kickBtn);
+
+            cAct.appendChild(wrap);
+            tr.append(cUid, cNick, cDet, cScore, cCoins, cAct);
+            tbody.appendChild(tr);
+          });
+        }
+
+        function renderWinnersTable() {
+          const tbody = document.getElementById('winnersBody');
+          const query = String(document.getElementById('winnerSearch').value || '').trim().toLowerCase();
+          const rows = (adminState?.winnersHistory || []).filter((w) => {
+            if (!query) return true;
+            return (
+              w.uniqueId.toLowerCase().includes(query) ||
+              w.nickname.toLowerCase().includes(query) ||
+              w.game.toLowerCase().includes(query)
+            );
+          });
+
+          tbody.replaceChildren();
+          if (rows.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 8;
+            td.style.color = '#94a3b8';
+            td.style.padding = '16px 10px';
+            td.textContent = query ? 'Sin coincidencias para el filtro.' : 'Aún no hay ganadores registrados.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+          }
+
+          rows.forEach((w) => {
+            const tr = document.createElement('tr');
+
+            const cRound = document.createElement('td');
+            cRound.className = 'mono';
+            cRound.textContent = `#${w.roundNumber}`;
+
+            const cGame = document.createElement('td');
+            cGame.textContent = w.game === 'tower' ? 'Torre' : w.game === 'tug' ? 'Imperios' : 'Bóveda';
+
+            const cUid = document.createElement('td');
+            cUid.className = 'mono';
+            cUid.textContent = `@${w.uniqueId}`;
+
+            const cNick = document.createElement('td');
+            cNick.textContent = w.nickname;
+
+            const cReason = document.createElement('td');
+            cReason.style.color = '#94a3b8';
+            cReason.textContent = w.reason;
+
+            const cPrize = document.createElement('td');
+            cPrize.className = 'num';
+            cPrize.textContent = `${formatCop(w.rewardCop)} COP`;
+
+            const cStatus = document.createElement('td');
+            const stSpan = document.createElement('span');
+            stSpan.className = `status-text ${w.delivered ? 'delivered' : 'pending'}`;
+            stSpan.textContent = w.delivered ? 'Entregado' : 'Pendiente';
+            cStatus.appendChild(stSpan);
+
+            const cAction = document.createElement('td');
+            cAction.style.textAlign = 'right';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = w.delivered ? 'btn btn-sm' : 'btn btn-emerald btn-sm';
+            btn.textContent = w.delivered ? 'Marcar pendiente' : 'Marcar premio entregado';
+            btn.addEventListener('click', () => toggleWinnerDelivered(w.id));
+            cAction.appendChild(btn);
+
+            tr.append(cRound, cGame, cUid, cNick, cReason, cPrize, cStatus, cAction);
+            tbody.appendChild(tr);
+          });
+        }
+
+        function renderEventFeed(events) {
+          const feed = document.getElementById('eventFeed');
+          feed.replaceChildren();
+          if (!events || events.length === 0) {
+            const p = document.createElement('div');
+            p.className = 'panel-meta';
+            p.textContent = 'Sin eventos todavía.';
+            feed.appendChild(p);
+            return;
+          }
+          events.slice(0, 32).forEach((ev) => {
+            const item = document.createElement('div');
+            item.className = `feed-item ${ev.type || ''}`;
+            const t = document.createElement('span');
+            t.className = 'feed-time';
+            t.textContent = ev.time;
+            const body = document.createElement('div');
+            body.className = 'feed-body';
+            const u = document.createElement('span');
+            u.className = 'feed-user';
+            u.textContent = ev.user;
+            const m = document.createElement('span');
+            m.className = 'feed-msg';
+            m.textContent = ev.text;
+            body.append(u, m);
+            item.append(t, body);
+            feed.appendChild(item);
+          });
+        }
+
+        function renderAdminState(state) {
+          adminState = state;
+          const fin = state.finance;
+          const set = state.settings;
+          const pub = state.publicState;
+
+          document.getElementById('kpiDiamonds').textContent = fin.diamondsToday.toLocaleString('es-CO');
+          document.getElementById('kpiRoundsSub').textContent = `${fin.totalRoundsToday} rondas cerradas · ${fin.diamondsRound} mon. ronda`;
+          document.getElementById('kpiGross').textContent = `${formatCop(fin.grossCopToday)}`;
+          document.getElementById('kpiRateSub').textContent = `Tasa: ${formatCop(set.copPerDiamond)} COP / diamante`;
+          document.getElementById('kpiPool').textContent = `${formatCop(fin.roundPoolCop)}`;
+          document.getElementById('kpiPoolPctSub').textContent = `${set.prizePoolPercent}% del margen neto`;
+          document.getElementById('kpiLoyalty').textContent = `${formatCop(fin.loyaltyPoolCop)}`;
+          document.getElementById('kpiLoyaltySub').textContent = set.loyaltyReserveEnabled
+            ? `Reserva ${set.loyaltyReservePercent}% activa`
+            : 'Reserva desactivada';
+          document.getElementById('kpiCreator').textContent = `${formatCop(fin.creatorNetCopToday)}`;
+          document.getElementById('kpiDateSub').textContent = `Caja ${fin.statsDate}`;
+
+          const tkLabel = state.tiktok.connected
+            ? `Conectado a @${state.tiktok.username}`
+            : state.tiktok.connecting
+            ? `Conectando a @${state.tiktok.username}...`
+            : 'Sin conexión TikTok LIVE';
+
+          const mult = Number(pub.activeMultiplier || 1);
+          document.getElementById('liveMeta').textContent =
+            `${tkLabel} · Ronda #${pub.roundNumber} · Multiplicador ×${mult}${set.autoNewRoundEnabled ? ' · Auto-ronda ON' : ''}`;
+          document.getElementById('liveClock').textContent = formatClock(pub.timeLeft);
+          document.getElementById('pauseBtn').textContent = pub.roundStatus === 'paused' ? 'Reanudar reloj' : 'Pausar reloj';
+
+          document.getElementById('gameTowerBtn').classList.toggle('btn-active', pub.activeGame === 'tower');
+          document.getElementById('gameTugBtn').classList.toggle('btn-active', pub.activeGame === 'tug');
+          document.getElementById('gameVaultBtn').classList.toggle('btn-active', pub.activeGame === 'vault');
+
+          document.getElementById('mult1Btn').classList.toggle('btn-active', set.manualMultiplier === 1);
+          document.getElementById('mult2Btn').classList.toggle('btn-active', set.manualMultiplier === 2);
+          document.getElementById('mult3Btn').classList.toggle('btn-active', set.manualMultiplier === 3);
+
+          hydrateAllInputs(set);
+          renderActivePlayers();
+          renderWinnersTable();
+          renderEventFeed(state.recentEvents);
+        }
+
+        async function toggleWinnerDelivered(id) {
+          const res = await fetch('/api/admin/winner/deliver', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${authToken}`,
+            },
+            body: JSON.stringify({ id }),
+          });
+          const data = await res.json();
+          if (data.ok && data.state) renderAdminState(data.state);
+        }
+
+        function connectAdminSocket() {
+          if (socket) socket.disconnect();
+          socket = io({ transports: ['websocket', 'polling'] });
+          socket.on('connect', () => {
+            socket.emit('admin:auth', { token: authToken }, (res) => {
+              if (res && res.ok && res.state) renderAdminState(res.state);
+            });
+          });
+          socket.on('admin:state', (state) => renderAdminState(state));
+          socket.on('admin:big_gift', (gift) => {
+            playAdminChime();
+            giftAlertText.textContent = `Regalo grande recibido: @${gift.uniqueId} envió ${gift.giftName} (${gift.coins} monedas) a las ${gift.time}`;
+            giftAlertBanner.classList.add('visible');
+          });
+        }
+
+        // Login PIN
+        loginForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          loginError.textContent = '';
+          const pin = pinInput.value.trim();
+          const btn = document.getElementById('loginBtn');
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/admin/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              loginError.textContent = data.error || 'PIN incorrecto.';
+              return;
+            }
+            authToken = data.token;
+            pinInput.value = '';
+            loginGate.style.display = 'none';
+            appShell.classList.add('visible');
+            renderAdminState(data.state);
+            connectAdminSocket();
+          } catch {
+            loginError.textContent = 'No se pudo conectar con el servidor.';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+          try {
+            await fetch('/api/admin/logout', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${authToken}` },
+            });
+          } catch {
+            // Ignorar
+          }
+          authToken = '';
+          if (socket) { socket.disconnect(); socket = null; }
+          appShell.classList.remove('visible');
+          loginGate.style.display = 'flex';
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+          alertSoundEnabled = !alertSoundEnabled;
+          e.currentTarget.textContent = alertSoundEnabled ? 'Alerta: ON' : 'Alerta: OFF';
+        });
+
+        document.getElementById('dismissAlertBtn').addEventListener('click', () => {
+          giftAlertBanner.classList.remove('visible');
+        });
+
+        // Conexión TikTok LIVE
+        document.getElementById('connectTiktokBtn').addEventListener('click', async () => {
+          const username = document.getElementById('tiktokUserInput').value.trim();
+          if (!username) {
+            flashFeedback('tiktokFeedback', 'Ingresa el usuario de TikTok primero.', true);
+            return;
+          }
+          flashFeedback('tiktokFeedback', `Conectando con @${username.replace(/^@/, '')}...`);
+          const res = await fetch('/api/admin/tiktok/connect', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${authToken}`,
+            },
+            body: JSON.stringify({ username }),
+          });
+          const data = await res.json();
+          if (data.state) renderAdminState(data.state);
+          flashFeedback(
+            'tiktokFeedback',
+            data.ok ? 'Conectado al directo en vivo.' : (data.error || 'No se pudo conectar.'),
+            !data.ok
+          );
+        });
+
+        document.getElementById('disconnectTiktokBtn').addEventListener('click', async () => {
+          const res = await fetch('/api/admin/tiktok/disconnect', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${authToken}` },
+          });
+          const data = await res.json();
+          if (data.state) renderAdminState(data.state);
+          flashFeedback('tiktokFeedback', 'Desconectado de TikTok LIVE.');
+        });
+
+        // Juegos y controles de reloj
+        document.getElementById('gameTowerBtn').addEventListener('click', () => emitAction('switch_game', { game: 'tower' }));
+        document.getElementById('gameTugBtn').addEventListener('click', () => emitAction('switch_game', { game: 'tug' }));
+        document.getElementById('gameVaultBtn').addEventListener('click', () => emitAction('switch_game', { game: 'vault' }));
+        document.getElementById('pauseBtn').addEventListener('click', () => emitAction('pause_toggle'));
+        document.getElementById('addTimeBtn').addEventListener('click', () => emitAction('add_time_60'));
+        document.getElementById('closeRoundBtn').addEventListener('click', () => emitAction('close_round'));
+        document.getElementById('newRoundBtn').addEventListener('click', () => emitAction('new_round'));
+        document.getElementById('proclaimLoyaltyBtn').addEventListener('click', () => emitAction('proclaim_loyalty', {}, 'tiktokFeedback'));
+
+        // Multiplicador Turbo manual
+        document.querySelectorAll('[data-mult]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mult = Number(btn.getAttribute('data-mult'));
+            emitAction('update_settings', { manualMultiplier: mult });
+            flashFeedback('liveActionFeedback', mult > 1 ? `Bono Turbo ×${mult} activado.` : 'Multiplicador vuelto a normal ×1.');
+          });
+        });
+
+        // Anuncios rápidos y cintillo
+        document.getElementById('sendAnnounceBtn').addEventListener('click', () => {
+          const message = document.getElementById('announceInput').value.trim();
+          if (!message) {
+            flashFeedback('liveActionFeedback', 'Escribe un mensaje para anunciar.', true);
+            return;
+          }
+          const speak = document.getElementById('announceSpeakChk').checked;
+          emitAction('send_announcement', { message, speak });
+          document.getElementById('announceInput').value = '';
+          flashFeedback('liveActionFeedback', 'Aviso enviado a la pantalla 9:16.');
+        });
+
+        document.getElementById('saveTickerBtn').addEventListener('click', () => {
+          const tickerMessage = document.getElementById('tickerInput').value.trim();
+          emitAction('update_settings', { tickerMessage });
+          flashFeedback('liveActionFeedback', tickerMessage ? 'Cintillo actualizado en stream.' : 'Cintillo ocultado.');
+        });
+
+        document.getElementById('clearTickerBtn').addEventListener('click', () => {
+          document.getElementById('tickerInput').value = '';
+          emitAction('update_settings', { tickerMessage: '' });
+          flashFeedback('liveActionFeedback', 'Cintillo retirado.');
+        });
+
+        // Inyección de bono al pozo
+        document.querySelectorAll('[data-pool-add]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const amountCop = Number(btn.getAttribute('data-pool-add'));
+            emitAction('inject_pool_bonus', { amountCop });
+            flashFeedback('liveActionFeedback', `Bono de +${formatCop(amountCop)} COP sumado al pozo.`);
+          });
+        });
+
+        document.getElementById('applyPoolBonusBtn').addEventListener('click', () => {
+          const val = Number(document.getElementById('customPoolBonus').value);
+          if (!Number.isFinite(val) || val === 0) {
+            flashFeedback('liveActionFeedback', 'Ingresa un monto válido distinto de 0.', true);
+            return;
+          }
+          emitAction('inject_pool_bonus', { amountCop: val });
+          document.getElementById('customPoolBonus').value = '';
+          flashFeedback('liveActionFeedback', `Ajuste de ${val > 0 ? '+' : ''}${formatCop(val)} COP aplicado al pozo.`);
+        });
+
+        // Interruptores instantáneos de bonos (aplican apenas se tocan)
+        const instantBoolIds = [
+          'frenzyEnabled', 'autoNewRoundEnabled', 'streamAnnouncementsEnabled',
+          'loyaltyPointsEnabled', 'loyaltyChatBonusEnabled', 'loyaltyLikeBonusEnabled',
+          'loyaltyGiftBonusEnabled', 'shieldEnabled', 'missileKnockbackEnabled',
+          'likesClimbEnabled', 'suddenDeathEnabled', 'vaultDrillFreezeEnabled',
+        ];
+        instantBoolIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('change', () => {
+            emitAction('update_settings', { [id]: el.checked });
+            flashFeedback('bonusesFeedback', `${el.checked ? 'Activado' : 'Desactivado'} al instante.`);
+          });
+        });
+
+        document.getElementById('bonusesForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const data = {
+            frenzyThresholdSeconds: Number(document.getElementById('frenzyThresholdSeconds').value),
+            roundWinnerDurationSec: Number(document.getElementById('roundWinnerDurationSec').value),
+            loyaltyChatPoints: Number(document.getElementById('loyaltyChatPoints').value),
+            loyaltyLikePointsPer10: Number(document.getElementById('loyaltyLikePointsPer10').value),
+            loyaltyGiftPointsPerCoin: Number(document.getElementById('loyaltyGiftPointsPerCoin').value),
+            towerMaxLikeFloor: Number(document.getElementById('towerMaxLikeFloor').value),
+            towerJoinBonusFloors: Number(document.getElementById('towerJoinBonusFloors').value),
+            suddenDeathSeconds: Number(document.getElementById('suddenDeathSeconds').value),
+            vaultMinDrillCoins: Number(document.getElementById('vaultMinDrillCoins').value),
+            vaultDrillCritMultiplier: Number(document.getElementById('vaultDrillCritMultiplier').value),
+          };
+          emitAction('update_settings', data, 'bonusesFeedback');
+          flashFeedback('bonusesFeedback', 'Reglas y valores de bonos guardados.');
+        });
+
+        // Presets de HP Bóveda
+        document.querySelectorAll('[data-vault-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('vaultInitialHp').value = btn.getAttribute('data-vault-preset');
+          });
+        });
+
+        // Guardar finanzas y física
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const data = {
+            copPerDiamond: Number(document.getElementById('copPerDiamond').value),
+            prizePoolPercent: Number(document.getElementById('prizePoolPercent').value),
+            loyaltyReservePercent: Number(document.getElementById('loyaltyReservePercent').value),
+            loyaltyReserveEnabled: document.getElementById('loyaltyReserveEnabled').checked,
+            roundDurationSeconds: Number(document.getElementById('roundDurationSeconds').value),
+            towerLikeThreshold: Number(document.getElementById('towerLikeThreshold').value),
+            towerShieldSeconds: Number(document.getElementById('towerShieldSeconds').value),
+            tugTeamRedName: document.getElementById('tugTeamRedName').value.trim(),
+            tugTeamBlueName: document.getElementById('tugTeamBlueName').value.trim(),
+            tugCoinForce: Number(document.getElementById('tugCoinForce').value),
+            tugLikeForce: Number(document.getElementById('tugLikeForce').value),
+            vaultInitialHp: Number(document.getElementById('vaultInitialHp').value),
+          };
+          emitAction('update_settings', data, 'settingsFeedback');
+          flashFeedback('settingsFeedback', 'Finanzas y física guardadas.');
+        });
+
+        // Exportar Cierre de Caja (.txt)
+        document.getElementById('exportReportBtn').addEventListener('click', async () => {
+          const res = await fetch('/api/admin/report', {
+            headers: { Authorization: `Bearer ${authToken}` },
+          });
+          if (!res.ok) return;
+          const text = await res.text();
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `cierre-arena-live-${adminState?.finance?.statsDate || 'hoy'}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          flashFeedback('settingsFeedback', 'Cierre de caja (.txt) descargado.');
+        });
+
+        // Descargar Respaldo JSON completo
+        document.getElementById('exportBackupBtn').addEventListener('click', async () => {
+          const res = await fetch('/api/admin/backup', {
+            headers: { Authorization: `Bearer ${authToken}` },
+          });
+          if (!res.ok) return;
+          const text = await res.text();
+          const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `backup-arena-live-${adminState?.finance?.statsDate || 'hoy'}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          flashFeedback('settingsFeedback', 'Respaldo JSON descargado.');
+        });
+
+        // Reiniciar caja del día (doble clic inline)
+        document.getElementById('resetFinanceBtn').addEventListener('click', (e) => {
+          const btn = e.currentTarget;
+          if (!confirmFinanceArmed) {
+            confirmFinanceArmed = true;
+            btn.textContent = 'Confirmar reinicio';
+            setTimeout(() => { confirmFinanceArmed = false; btn.textContent = 'Reiniciar caja'; }, 4000);
+            return;
+          }
+          confirmFinanceArmed = false;
+          btn.textContent = 'Reiniciar caja';
+          emitAction('reset_day_finance');
+          flashFeedback('settingsFeedback', 'Caja del día reiniciada a cero.');
+        });
+
+        // Reiniciar Top 5 fidelización (doble clic inline)
+        document.getElementById('resetLoyaltyBtn').addEventListener('click', (e) => {
+          const btn = e.currentTarget;
+          if (!confirmLoyaltyArmed) {
+            confirmLoyaltyArmed = true;
+            btn.textContent = 'Confirmar borrado';
+            setTimeout(() => { confirmLoyaltyArmed = false; btn.textContent = 'Reiniciar Top 5'; }, 4000);
+            return;
+          }
+          confirmLoyaltyArmed = false;
+          btn.textContent = 'Reiniciar Top 5';
+          emitAction('reset_loyalty');
+          flashFeedback('settingsFeedback', 'Tabla de fidelización reiniciada.');
+        });
+
+        // Botones del Simulador
+        document.querySelectorAll('[data-sim]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-sim');
+            emitAction(action);
+            flashFeedback('simFeedback', `Simulación ejecutada: ${btn.textContent}`);
+          });
+        });
+
+        document.getElementById('winnerSearch').addEventListener('input', () => renderWinnersTable());
+      })();
+    </script>
+  </body>
+</html>
